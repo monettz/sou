@@ -62,7 +62,18 @@
   const levels = [['01', 'Beginners', 'Start from the foundations, step by step, with a patient teacher.'], ['02', 'Intermediate', 'Build on the basics towards confidence and fluency.'], ['03', 'Advanced', 'Deepen your knowledge, accuracy and understanding.'], ['04', 'Refresher courses', 'Revisit and strengthen what you have learned before.']];
 
   /* ---------- RENDERERS ---------- */
-  const postCard = (p) => `<a class="post rv-up" href="#post"><span class="img"><img src="assets/${p.img}" alt="${p.alt}" width="800" height="534" loading="lazy" decoding="async"></span><span class="body"><span class="meta"><span class="chip">${p.tag}</span>${p.date}</span><h3>${p.title}</h3><span class="link">Read more ${icon('i-arrow', 18, 'arr')}</span></span></a>`;
+  /* ---------- content edited by the Super admin (Website page in /admin) ---------- */
+  // Saved in this browser for the demo; with the database (Phase 2A) it is saved for every visitor.
+  let site = null;
+  try { site = JSON.parse(localStorage.getItem('sou-site-content') || 'null'); } catch (e) { site = null; }
+  const imgSrc = (v) => (!v && v !== 0) ? '' : /^(data:|https?:|\/)/.test(String(v)) ? v : 'assets/' + v;
+  const clean = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  if (site) {
+    if (Array.isArray(site.posts) && site.posts.length) posts.splice(0, posts.length, ...site.posts.map(x => ({ ...x, title: clean(x.title), tag: clean(x.tag), date: clean(x.date), alt: clean(x.alt || x.title), author: x.author })));
+    if (Array.isArray(site.courses)) site.courses.forEach((c) => { if (c) ['t', 'd'].forEach(k => { if (c[k] !== undefined) c[k] = clean(c[k]); }); });
+    if (Array.isArray(site.courses)) site.courses.forEach((c, i) => { if (courses[i] && c) Object.assign(courses[i], c); });
+  }
+  const postCard = (p) => `<a class="post rv-up" href="#post" data-post="${posts.indexOf(p)}"><span class="img"><img src="${imgSrc(p.img)}" alt="${p.alt}" width="800" height="534" loading="lazy" decoding="async"></span><span class="body"><span class="meta"><span class="chip">${p.tag}</span>${p.date}</span><h3>${p.title}</h3><span class="link">Read more ${icon('i-arrow', 18, 'arr')}</span></span></a>`;
   const reviewCard = (r, i) => `<figure class="rv rv-up" style="background:var(--white)"><span class="row" style="justify-content:space-between"><span class="stars" role="img" aria-label="${r[5]} out of 5">${[1, 2, 3, 4, 5].map(n => `<span class="${n <= r[5] ? '' : 'off'}">${icon('i-star', 18)}</span>`).join('')}</span></span><blockquote>“${r[4]}”</blockquote><figcaption><span class="av" style="background:${tones[i % 4][0]};color:${tones[i % 4][1]}">${r[1]}</span><span><b style="display:block;font-family:var(--ui)">${r[2]}</b><span style="font-size:13px;color:var(--muted)">${r[3]}</span></span><span class="verified">Verified</span></figcaption></figure>`;
   const planCard = (p) => `<div class="plan rv-up ${p.feat ? 'feat' : ''}"><span class="row" style="justify-content:space-between"><h3>${p.name}</h3>${p.badge ? `<span class="badge">${p.badge}</span>` : ''}</span><span class="desc">${p.desc}</span><span class="price"><b>${p.price}</b><span>${p.unit}</span></span>${p.save ? `<span class="save">${p.save}</span>` : ''}<ul>${p.feats.map(f => `<li>${f}</li>`).join('')}</ul><a class="btn ${p.feat ? 'btn-primary' : 'btn-outline'}" href="${p.custom ? '#packages' : '#enrol'}" data-plan="${p.id}" ${p.custom ? 'data-scroll="custom"' : ''} ${!p.custom && p.cta === 'Pay now' ? `data-pay="${p.id}"` : ''}>${p.cta}</a></div>`;
 
@@ -92,7 +103,7 @@
     $('[data-process]').innerHTML = [['Apply online', 'Send your details, CV and certificates.'], ['Interview', 'A short video call with our academic lead.'], ['Demo lesson', 'Teach a 20-minute sample lesson.'], ['Onboarding', 'Safeguarding checks, portal training and your first students.']].map((p, i, a) => `<li class="row" style="flex-wrap:nowrap;align-items:stretch;gap:16px"><span style="display:flex;flex-direction:column;align-items:center"><span style="width:44px;height:44px;border-radius:50%;background:var(--bronze);display:flex;align-items:center;justify-content:center;font:600 18px/1 var(--display)">${i + 1}</span>${i < a.length - 1 ? '<span style="flex:1;width:2px;background:var(--bronze);min-height:20px"></span>' : ''}</span><span style="padding:8px 0 24px"><b style="display:block;font:600 22px/1.1 var(--display)">${p[0]}</b><span style="color:var(--tan);font-size:15px">${p[1]}</span></span></li>`).join('');
     $('#bars').innerHTML = [[5, 88], [4, 9], [3, 2], [2, 1], [1, 0]].map(([n, p]) => `<span class="row" style="gap:10px;flex-wrap:nowrap;font:700 13px/1 var(--ui)"><span style="width:14px">${n}</span><span style="flex:1;height:8px;border-radius:999px;background:var(--sand)"><span class="bar" data-w="${p}" style="display:block;height:8px;border-radius:999px;background:var(--bronze);width:100%;transform:scaleX(0);transform-origin:left;transition:transform 1.2s var(--ease)"></span></span><span style="width:34px;text-align:right;color:var(--muted)">${p}%</span></span>`).join('');
     $('#cmp').innerHTML = [['Price', '£60 / month', '£45 / month', '£90 / month', '£300 / 15 lessons'], ['Subjects', '1 of Arabic, Islamic Studies or Qur’an', '1 of Arabic, Islamic Studies or Qur’an', 'All three, weekly', '1 short course'], ['Lesson type', 'Live, private', 'Live, up to 5 students', 'Live, private', 'Live'], ['Lesson length', '45 min (40 + 5 Q&A)', '1 hour (50 + 10 Q&A)', '45 min (35 + 10 Q&A)', '—'], ['Lessons', '4 a month (1 per week)', '4 a month (1 per week)', '4 a month (1 per week)', '15 lessons'], ['Schedule', 'Flexible times', 'Fixed weekly time', 'Fixed weekly time', 'Agreed with you'], ['Lesson materials', 'CHK', 'CHK', 'CHK', 'CHK']].map(r => `<tr><td>${r[0]}</td>${r.slice(1).map((v, k) => `<td class="c"${k === 2 ? ' style="background:#FFFBF5"' : ''}>${v === 'CHK' ? `<span class="tick-c" aria-label="Included">${icon('i-check', 20)}</span>` : v}</td>`).join('')}</tr>`).join('');
-    $$('[data-courses]').forEach(el => el.innerHTML = courses.map(c => `<a class="post course rv-up" ${c.scroll ? `href="${c.href}" data-scroll="${c.scroll}"` : `href="#taster" data-taster data-subject="${c.subject}"`}><span class="img"><img src="assets/${c.img}" alt="" width="800" height="534" loading="lazy" decoding="async"></span><span class="body"><span class="meta"><span class="chip">${c.tags[0]}</span></span><h3>${c.t}</h3><p>${c.d}</p><span class="link">${c.cta} ${icon('i-arrow', 18, 'arr')}</span></span></a>`).join(''));
+    $$('[data-courses]').forEach(el => el.innerHTML = courses.map(c => `<a class="post course rv-up" ${c.scroll ? `href="${c.href}" data-scroll="${c.scroll}"` : `href="#taster" data-taster data-subject="${c.subject}"`}><span class="img"><img src="${imgSrc(c.img)}" alt="" width="800" height="534" loading="lazy" decoding="async"></span><span class="body"><span class="meta"><span class="chip">${c.tags[0]}</span></span><h3>${c.t}</h3><p>${c.d}</p><span class="link">${c.cta} ${icon('i-arrow', 18, 'arr')}</span></span></a>`).join(''));
     $$('[data-levels]').forEach(el => el.innerHTML = levels.map(l => `<div class="lvl rv-up"><span class="n">${l[0]}</span><h3>${l[1]}</h3><p>${l[2]}</p></div>`).join(''));
     $$('[data-crash]').forEach(el => el.innerHTML = crash.map(c => `<li>${icon('i-check', 20)}<span>${c}</span></li>`).join(''));
     $$('[data-captcha]').forEach(el => el.outerHTML = `<input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><div class="captcha"><label><input type="checkbox" required> I’m not a robot</label><small class="row" style="gap:6px">${icon('i-shield', 16)}CAPTCHA spam protection</small></div>`);
@@ -121,7 +132,7 @@
 
   /* ---------- COVERFLOW (Totopia slider) ---------- */
   function coverflow(root, items, prev, next) {
-    root.innerHTML = items.map((c, i) => `<a class="cf-card" href="${c.href}" data-i="${i}" ${c.taster ? `data-taster data-subject="${c.subject || ''}"` : ''}><img src="assets/${c.img}" alt="" width="800" height="534" loading="lazy" decoding="async"><div class="body"><span class="row" style="gap:6px">${c.tags.map(t => `<span class="chip">${t}</span>`).join('')}</span><h3>${c.t}</h3><p>${c.d}</p><span class="link" style="color:var(--bronze-dk);margin-top:4px">${c.cta} ${icon('i-arrow', 18, 'arr')}</span></div></a>`).join('');
+    root.innerHTML = items.map((c, i) => `<a class="cf-card" href="${c.href}" data-i="${i}" ${c.taster ? `data-taster data-subject="${c.subject || ''}"` : ''}><img src="${imgSrc(c.img)}" alt="" width="800" height="534" loading="lazy" decoding="async"><div class="body"><span class="row" style="gap:6px">${c.tags.map(t => `<span class="chip">${t}</span>`).join('')}</span><h3>${c.t}</h3><p>${c.d}</p><span class="link" style="color:var(--bronze-dk);margin-top:4px">${c.cta} ${icon('i-arrow', 18, 'arr')}</span></div></a>`).join('');
     const cards = $$('.cf-card', root); let active = 0, timer;
     // a side card first slides to the centre; the centre card opens its link
     root.addEventListener('click', e => {
@@ -163,6 +174,7 @@
     { side: 'left', t: 'Grow in knowledge, <span class="hl">strengthen your Deen.</span>', b: 'Embark on a journey of learning that deepens your understanding of Islam, strengthens your faith and inspires you to become a better Muslim.' },
     { side: 'left-light', t: 'Build a lasting connection <span class="hl">with the Qur’an.</span>', b: 'Strengthen your recitation, discover the beauty of its teachings and make the words of Allah a guiding light in your everyday life.' },
   ];
+  if (site && Array.isArray(site.slides)) site.slides.forEach((x, i) => { if (!slides[i] || !x) return; if (x.title) slides[i].t = `${clean(x.title)} <span class="hl">${clean(x.hl || '')}</span>`; if (x.body) slides[i].b = x.body; });
   let sl = 0, slTimer;
   function showSlide(i) {
     sl = (i + slides.length) % slides.length; const s = slides[sl];
@@ -632,6 +644,24 @@
   });
 
   /* ---------- INIT ---------- */
+  if (site && Array.isArray(site.slides)) $$('.banner-imgs img').forEach((im, i) => { const x = site.slides[i]; if (x && x.img) { im.src = imgSrc(x.img); if (x.alt) im.alt = x.alt; } });
+  if (site && Array.isArray(site.slides) && site.slides[0]) { const x = site.slides[0]; if (x.title && $('#slTitle')) $('#slTitle').innerHTML = slides[0].t; if (x.body && $('#slBody')) $('#slBody').textContent = slides[0].b; }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a.post[data-post]'); if (!a) return;
+    const post = posts[+a.dataset.post]; const pg = document.querySelector('[data-page="post"]'); if (!post || !pg) return;
+    const h1 = pg.querySelector('h1'); if (h1) h1.innerHTML = post.title;
+    const chips = pg.querySelectorAll('.page-hero .chip'); if (chips[0]) chips[0].innerHTML = post.tag; if (chips[1]) chips[1].innerHTML = post.date;
+    const crumb = pg.querySelector('.crumb'); if (crumb && crumb.lastChild) crumb.lastChild.textContent = ' / ' + (chips[0] ? chips[0].textContent : '');
+    const by = pg.querySelector('.page-hero .row:last-child span:last-child'); if (by) { const b = document.createElement('b'); b.style.color = 'var(--ink)'; b.textContent = post.author || 'SOU Team'; by.replaceChildren(b, document.createTextNode(` · ${chips[1] ? chips[1].textContent : ''}`)); }
+    const im = pg.querySelector('img.rv-img'); if (im && post.img !== undefined) { im.src = imgSrc(post.img); im.alt = post.alt || post.title; }
+    const art = pg.querySelector('article'); if (art && post.body) {
+      const share = art.lastElementChild;
+      art.innerHTML = '';
+      String(post.body).split(/\n\s*\n/).forEach(par => { const el = document.createElement('p'); el.textContent = par.trim(); if (el.textContent) art.appendChild(el); });
+      if (post.link && /^https?:\/\//i.test(post.link)) { const l = document.createElement('p'); const a = document.createElement('a'); a.className = 'link'; a.href = post.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Read more →'; l.appendChild(a); art.appendChild(l); }
+      art.appendChild(share);
+    }
+  });
   renderStatic(); renderPosts(); renderReviews(); renderPlans(); splitWords(); renderCal();
   $$('[data-rail]').forEach(initRail);
   tabs($('#evTabs'), [['all', 'All'], ['events', 'Events'], ['offers', 'Offers'], ['news', 'News']], id => { evFilter = id; evDay = 0; renderCal(); });

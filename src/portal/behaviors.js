@@ -866,6 +866,8 @@ const screens = {
     $$('tr', body).forEach(wireRow);
   },
 
+  'Admin-Website'(root) { websiteEditor(root); },
+
   'Admin-Add-Student'(root) {
     const rows = $$('.srow', root);
     const sync = () => rows.forEach(r => { const on = $('input', r).checked; $$('select', r).forEach(s => { s.disabled = !on; }); });
@@ -921,6 +923,108 @@ function chat(root, me) {
   on(sendBtn, go);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
   on($('[aria-label^="Attach"]', root), async () => { const f = await pickFile('image/*,.pdf'); if (f) { send({ from: me, file: `${f.name} · ${Math.max(1, Math.round(f.size / 1024))} KB`, time: nowLabel() }); toast(`${f.name} sent`); } });
+}
+
+/* ======================= Super admin: edit the public website ======================= */
+const SITE_KEY = 'sou-site-content';
+const SITE_DEFAULT = {
+  slides: [
+    { title: 'Everything You Need to Learn,', hl: 'All in One Place.', body: 'From interactive student dashboards and video lessons to direct access to teachers, quizzes and exams — experience Islamic learning in one structured environment.', img: 'banner-platform.jpg' },
+    { title: 'Learn With Confidence,', hl: 'Every Step of the Way.', body: 'With experienced and supportive teachers by your side, feel empowered to progress in your Islamic studies at your own pace.', img: 'banner-teacher.jpg' },
+    { title: 'Study Islam From the Comfort of', hl: 'Your Home.', body: 'Flexible online learning designed to fit around your life, at a pace that works for you.', img: 'banner-study-home.jpg' },
+    { title: 'Discover the beauty of', hl: 'the Arabic language.', body: 'Build your Arabic skills through structured lessons designed to develop your understanding, confidence and fluency.', img: 'lesson-arabic.jpg' },
+  ],
+  posts: [
+    { cat: 'flyer', tag: 'Flyer', date: '10 Nov 2026', title: 'Winter term timetable is now live', img: 'post-flyer.jpg', alt: 'Ornate study hall with bookshelves' },
+    { cat: 'class', tag: 'New class', date: '08 Nov 2026', title: 'Tajweed for Beginners: new evening cohort', img: 'post-class.jpg', alt: 'Open Qur’an with prayer beads' },
+    { cat: 'blog', tag: 'Blog', date: '02 Nov 2026', title: '5 habits that help adult learners stay consistent', img: 'post-blog.jpg', alt: 'Laptop, notebook and pens' },
+    { cat: 'blog', tag: 'Blog', date: '28 Oct 2026', title: 'Making the most of online Qur’an lessons', img: 'about-online.jpg', alt: 'Laptop ready for an online lesson' },
+    { cat: 'class', tag: 'New class', date: '20 Oct 2026', title: 'Weekend Hifz circle for students', img: 'hero2.jpg', alt: 'Qur’an on a stand over a prayer rug' },
+    { cat: 'flyer', tag: 'Offer', date: '14 Oct 2026', title: 'Bundle offer: 2 bonus lessons this term', img: 'hero1.jpg', alt: 'Bundle offer' },
+  ],
+  courses: [
+    { subject: 'Arabic Language', t: 'Discover the beauty of the Arabic language', d: 'Build your Arabic skills through structured lessons designed to develop your understanding, confidence and fluency.', img: 'lesson-arabic.jpg' },
+    { subject: 'Islamic Studies', t: 'Grow in knowledge, strengthen your Deen', d: 'Embark on a journey of learning that deepens your understanding of Islam, strengthens your faith and inspires you to become a better Muslim.', img: 'lesson-islamic.jpg' },
+    { subject: 'Qur’an Reading & Tajweed', t: 'Build a lasting connection with the Qur’an', d: 'Strengthen your recitation, discover the beauty of its teachings and make the words of Allah a guiding light in your everyday life.', img: 'lesson-quran.jpg' },
+    { subject: 'Islamic Crash Courses', t: 'Fastest way to gain knowledge in a short time', d: 'Choose what you want to perfect from our short courses.', img: 'lesson-crash.jpg' },
+  ],
+};
+const CATS = [['blog', 'Blog'], ['class', 'New class'], ['flyer', 'Flyer'], ['flyer', 'Offer'], ['class', 'Event'], ['blog', 'News']];
+// shrink a photo so it fits in the browser's storage (about 1400 px wide, JPEG)
+const shrink = (file, max = 1400) => new Promise((res, rej) => {
+  const img = new Image(); const url = URL.createObjectURL(file);
+  img.onload = () => { const k = Math.min(1, max / img.width); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.78)); };
+  img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('not an image')); };
+  img.src = url;
+});
+function websiteEditor(root) {
+  const box = $('#web', root); if (!box) return;
+  const load = () => { try { const s = JSON.parse(localStorage.getItem(SITE_KEY) || 'null'); return s ? { ...JSON.parse(JSON.stringify(SITE_DEFAULT)), ...s } : JSON.parse(JSON.stringify(SITE_DEFAULT)); } catch (e) { return JSON.parse(JSON.stringify(SITE_DEFAULT)); } };
+  let data = load(); let tab = 'slides'; let editing = null; let dirty = false;
+  const src = (v) => (/^(data:|https?:|\/)/.test(v || '') ? v : '/assets/' + v);
+  const mark = () => { dirty = true; const st = $('#web-state', box); if (st) st.textContent = 'Unpublished changes'; };
+  const pickImg = async (cb) => { const f = await pickFile('image/*'); if (!f) return; if (f.size > 15 * 1024 * 1024) { toast('Choose a picture under 15 MB', 'err'); return; } try { cb(await shrink(f)); mark(); draw(); } catch (e) { toast('That file is not a picture', 'err'); } };
+  const draw = () => {
+    box.innerHTML = `
+      <div class="wtabs" role="group" aria-label="Section"><button type="button" data-tab="slides" aria-pressed="${tab === 'slides'}">Home page slides</button><button type="button" data-tab="posts" aria-pressed="${tab === 'posts'}">Blog &amp; news</button><button type="button" data-tab="courses" aria-pressed="${tab === 'courses'}">Lesson pictures</button></div>
+      <div id="web-body" style="display:flex;flex-direction:column;gap:16px"></div>
+      <div class="wbar"><span id="web-state" style="font:700 14px/1.3 Nunito,sans-serif">${dirty ? 'Unpublished changes' : 'Everything is published'}</span><span style="display:flex;flex-wrap:wrap;gap:8px"><a class="btn" href="/" target="_blank" rel="noopener" data-wired="1">View website</a><button class="btn" type="button" id="web-reset" data-wired="1">Undo all changes</button><button class="btn p" type="button" id="web-pub" data-wired="1">Publish</button></span></div>`;
+    $$('.wtabs button', box).forEach(b => { b.dataset.wired = '1'; b.addEventListener('click', () => { tab = b.dataset.tab; editing = null; draw(); }); });
+    const body = $('#web-body', box);
+    if (tab === 'slides' || tab === 'courses') {
+      const list = data[tab];
+      body.innerHTML = `<div class="wgrid">${list.map((x, i) => `<div class="wcard"><div class="pic"><img src="${esc(src(x.img))}" alt=""><button class="btn sm" type="button" data-pic="${i}" data-wired="1">Change picture</button></div><div class="bd">${tab === 'slides'
+        ? `<b style="font:800 12px/1.2 Nunito,sans-serif;color:#6E583C;letter-spacing:.08em;text-transform:uppercase">Slide ${i + 1}</b><label class="fld">Title<input data-k="title" data-i="${i}" value="${esc(x.title)}"></label><label class="fld">Highlighted words (gold)<input data-k="hl" data-i="${i}" value="${esc(x.hl)}"></label><label class="fld">Text<textarea rows="3" data-k="body" data-i="${i}">${esc(x.body)}</textarea></label>`
+        : `<b style="font:800 12px/1.2 Nunito,sans-serif;color:#6E583C;letter-spacing:.08em;text-transform:uppercase">${esc(x.subject)}</b><label class="fld">Title<input data-k="t" data-i="${i}" value="${esc(x.t)}"></label><label class="fld">Text<textarea rows="3" data-k="d" data-i="${i}">${esc(x.d)}</textarea></label>`}</div></div>`).join('')}</div>`;
+      $$('[data-pic]', body).forEach(b => b.addEventListener('click', () => pickImg((url) => { list[+b.dataset.pic].img = url; })));
+      $$('[data-k]', body).forEach(inp => inp.addEventListener('input', () => { list[+inp.dataset.i][inp.dataset.k] = inp.value; mark(); }));
+    } else {
+      const ed = editing === 'new' ? { cat: 'blog', tag: 'Blog', date: new Date(2026, 11, 3).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), title: '', img: 'post-blog.jpg', body: '', author: 'SOU Team', link: '' } : editing !== null ? { ...data.posts[editing] } : null;
+      body.innerHTML = ed ? `
+        <form class="card" id="post-form" style="display:flex;flex-direction:column;gap:12px">
+          <h2 class="h2">${editing === 'new' ? 'New post' : 'Edit post'}</h2>
+          <div class="wcard" style="max-width:420px"><div class="pic"><img id="pf-img" src="${esc(src(ed.img))}" alt=""><button class="btn sm" type="button" id="pf-pic" data-wired="1">Change picture</button></div></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+            <label class="fld">Type<select id="pf-tag">${CATS.map(([, t]) => `<option${t === ed.tag ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+            <label class="fld">Date<input id="pf-date" value="${esc(ed.date)}"></label>
+            <label class="fld">Written by<input id="pf-by" value="${esc(ed.author || 'SOU Team')}"></label>
+          </div>
+          <label class="fld">Title<input id="pf-title" value="${esc(ed.title)}" placeholder="e.g. Ramadan timetable is ready"></label>
+          <label class="fld">Post <span class="small" style="font-weight:400">· leave an empty line between paragraphs</span><textarea id="pf-body" rows="8" placeholder="Write the post here…">${esc(ed.body || '')}</textarea></label>
+          <label class="fld">Link (optional)<input id="pf-link" type="url" value="${esc(ed.link || '')}" placeholder="https://"></label>
+          <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn p" type="submit">${editing === 'new' ? 'Add post' : 'Save post'}</button><button class="btn" type="button" id="pf-cancel" data-wired="1">Cancel</button></div>
+        </form>` : `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="small">${data.posts.length} posts · newest first on the website</span><button class="btn p" type="button" id="post-new" data-wired="1">+ New post</button></div>
+        <div style="display:flex;flex-direction:column;gap:8px">${data.posts.map((x, i) => `<div class="wpost"><img src="${esc(src(x.img))}" alt=""><span class="tx"><b style="font-size:15px">${esc(x.title)}</b><span class="small">${esc(x.tag)} · ${esc(x.date)}</span></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" type="button" data-up="${i}" data-wired="1" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button class="btn sm" type="button" data-edit="${i}" data-wired="1">Edit</button><button class="btn sm" type="button" data-del="${i}" data-wired="1">Delete</button></span></div>`).join('')}</div>`;
+      if (ed) {
+        let pic = ed.img;
+        const keep = () => ({ ...ed, img: pic, tag: $('#pf-tag', body).value, cat: (CATS.find(c => c[1] === $('#pf-tag', body).value) || CATS[0])[0], date: $('#pf-date', body).value.trim(), author: $('#pf-by', body).value.trim(), title: $('#pf-title', body).value.trim(), body: $('#pf-body', body).value.trim(), link: $('#pf-link', body).value.trim() });
+        $('#pf-pic', body).onclick = async () => { const f = await pickFile('image/*'); if (!f) return; try { pic = await shrink(f); $('#pf-img', body).src = pic; } catch (err) { toast('That file is not a picture', 'err'); } };
+        on($('#pf-cancel', body), () => { editing = null; draw(); });
+        $('#post-form', body).addEventListener('submit', (e) => {
+          e.preventDefault(); const p = keep();
+          if (!p.title) { toast('Give the post a title', 'err'); $('#pf-title', body).focus(); return; }
+          if (p.link && !/^https?:\/\//i.test(p.link)) p.link = 'https://' + p.link;
+          p.alt = p.title;
+          if (editing === 'new') data.posts.unshift(p); else data.posts[editing] = p;
+          editing = null; mark(); draw(); toast('Post saved · press Publish to put it on the website');
+        });
+      } else {
+        on($('#post-new', body), () => { editing = 'new'; draw(); });
+        $$('[data-edit]', body).forEach(b => b.addEventListener('click', () => { editing = +b.dataset.edit; draw(); }));
+        $$('[data-up]', body).forEach(b => b.addEventListener('click', () => { const i = +b.dataset.up; [data.posts[i - 1], data.posts[i]] = [data.posts[i], data.posts[i - 1]]; mark(); draw(); }));
+        $$('[data-del]', body).forEach(b => b.addEventListener('click', () => { const i = +b.dataset.del; if (!confirm(`Delete "${data.posts[i].title}"?`)) return; data.posts.splice(i, 1); mark(); draw(); }));
+      }
+    }
+    on($('#web-pub', box), () => {
+      try { localStorage.setItem(SITE_KEY, JSON.stringify(data)); } catch (e) { toast('Too many large pictures for this demo browser. Use smaller pictures.', 'err'); return; }
+      dirty = false; $('#web-state', box).textContent = 'Everything is published';
+      db.update(x => { (x.log = x.log || []).push({ text: 'Website content published', type: 'Courses', at: nowLabel() }); });
+      toast('Published · open the website to see the changes');
+    });
+    on($('#web-reset', box), () => { if (!confirm('Put the website back to its original pictures and words?')) return; try { localStorage.removeItem(SITE_KEY); } catch (e) { /* ignore */ } data = load(); dirty = false; draw(); toast('The website is back to its original content'); });
+  };
+  draw();
 }
 
 /* ======================= library: lessons with three sections, and crash courses ======================= */
