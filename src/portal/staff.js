@@ -9,6 +9,7 @@ const ROUTES = {
   'teacher/student': 'Teacher-Student-Profile',
   'teacher/homework': 'Teacher-Quiz-Builder',
   'teacher/courses': 'Teacher-Courses',
+  'teacher/library': 'Teacher-Library',
   'teacher/chat': 'Teacher-Chat',
   'teacher/calendar': 'Teacher-Calendar',
   support: 'Support-Dashboard',
@@ -30,6 +31,7 @@ const ROUTES = {
   'super/view': 'Admin-View-Portal',
   'super/payments': 'Admin-Payments',
   'super/settings': 'Admin-Settings',
+  'super/library': 'Admin-Library',
   notifications: 'Notifications',
   // staff can preview what students see (read-only screens)
   'preview/dashboard': 'Student-Dashboard',

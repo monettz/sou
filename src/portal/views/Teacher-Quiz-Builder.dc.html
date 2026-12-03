@@ -29,6 +29,74 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
 .opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border-radius:12px;border:1px solid #E4CFAE;background:#fff;font-size:15px}
 .opt.right{border:2px solid #3F7D4E;background:#EEF5EF}
 .add{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:2px dashed #CDB48D;background:#fff;font:700 14px/1 Nunito,sans-serif;color:#6E583C;cursor:pointer}
+
+.fb{display:flex;flex-direction:column;gap:12px}
+.fb-sizes,.eng-tabs{display:inline-flex;padding:4px;border-radius:12px;background:#F0E2CC;gap:2px}
+.fb-sizes button,.eng-tabs button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:#6E583C;font:800 12px/1 Nunito,sans-serif;cursor:pointer}
+.fb-sizes button[aria-pressed="true"],.eng-tabs button[aria-pressed="true"]{background:#fff;color:#2B2B2B;box-shadow:0 1px 3px rgba(43,43,43,.12)}
+.fq{position:relative;display:flex;flex-direction:column;gap:12px;padding:18px 18px 12px 22px;border-radius:14px;border:1px solid #E4CFAE;background:#fff}
+.fq::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:5px;border-radius:0 4px 4px 0;background:transparent}
+.fq.on::before{background:#8A6F4D}
+.fq-top{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.fq-title{flex:1 1 320px;min-width:0;font:500 16px/1.4 Poppins,sans-serif;border:0;border-bottom:1px solid #E4CFAE;background:#FFFBF5;padding:12px 14px;border-radius:8px 8px 0 0;box-sizing:border-box}
+.fq-title:focus{outline:0;border-bottom:2px solid #8A6F4D}
+.fq-type{min-height:46px;padding:0 12px;border:1px solid #CDB48D;border-radius:10px;background:#fff;font:600 14px/1 Poppins,sans-serif;color:#2B2B2B;flex:1 0 220px;max-width:100%;min-width:0}
+.fq-inst{font:400 14px/1.4 Poppins,sans-serif;border:0;border-bottom:1px solid #E4CFAE;background:#FFFBF5;padding:10px 12px;border-radius:8px 8px 0 0}
+.fq-inst:focus{outline:0;border-bottom:2px solid #8A6F4D}
+.fq-opt{display:flex;align-items:center;gap:10px;min-height:40px}
+.fq-opt .mk{width:18px;height:18px;border:2px solid #A89A86;flex:none;box-sizing:border-box}
+.fq-opt .mk.r{border-radius:50%}.fq-opt .mk.c{border-radius:4px}
+.fq-opt .num{width:22px;flex:none;font:700 13px/1 Nunito,sans-serif;color:#8C8378;text-align:right}
+.fq-opt input[type=text]{flex:1;min-width:0;border:0;border-bottom:1px solid transparent;font:400 15px/1.4 Poppins,sans-serif;padding:6px 2px;background:transparent}
+.fq-opt input[type=text]:hover{border-bottom-color:#E4CFAE}
+.fq-opt input[type=text]:focus{outline:0;border-bottom:2px solid #8A6F4D}
+.fq-opt.right input[type=text]{color:#2F6B3D;font-weight:600}
+.ic-btn{width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:#5C554D;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.ic-btn:hover{background:#FBF1E2;color:#2B2B2B}
+.ic-btn.ok{color:#3F7D4E}
+.fq-addopt{align-self:flex-start;border:0;background:none;color:#6E583C;font:700 14px/1 Nunito,sans-serif;padding:8px 0 8px 32px;cursor:pointer}
+.fq-hint{font-size:13px;color:#5C554D;line-height:1.5}
+.fq-upload{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px dashed #CDB48D;border-radius:10px;background:#FFFBF5;font-size:13px;color:#5C554D}
+.fq-upload b{color:#1A73E8;font:700 14px/1 Nunito,sans-serif}
+.fq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fq-grid h4{margin:0 0 4px;font:800 12px/1.2 Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6E583C}
+.fq-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;border-top:1px solid #F0E4D0;padding-top:8px}
+.fq-req{display:inline-flex;align-items:center;gap:8px;font:700 13px/1 Nunito,sans-serif;color:#5C554D;margin-left:8px;padding-left:12px;border-left:1px solid #F0E4D0;cursor:pointer}
+.sw{width:38px;height:22px;border-radius:999px;border:0;background:#E4CFAE;position:relative;cursor:pointer;flex:none;padding:0}
+.sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
+.sw.on{background:#8A6F4D}.sw.on i{left:19px}
+.fb.size-medium .fq{padding:12px 14px 8px 18px;gap:8px}
+.fb.size-medium .fq-title{font-size:14px;padding:8px 10px}
+.fb.size-medium .fq-opt{min-height:32px}
+.fb.size-medium .fq-opt input[type=text]{font-size:14px;padding:3px 2px}
+.fb.size-small{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.fb.size-list{gap:0;border:1px solid #E4CFAE;border-radius:14px;overflow:hidden}
+.fsum{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid #E4CFAE;border-radius:12px;background:#fff;padding:12px;cursor:pointer;font:inherit;color:inherit;box-sizing:border-box}
+.fsum:hover{background:#FFFBF5}
+.fb.size-small .fsum{flex-direction:column;align-items:flex-start;min-height:110px}
+.fb.size-list .fsum{border:0;border-bottom:1px solid #F0E4D0;border-radius:0}
+.fsum .n{width:26px;height:26px;border-radius:50%;background:#F7E7CE;display:inline-flex;align-items:center;justify-content:center;font:800 12px/1 Nunito,sans-serif;flex:none}
+.fsum .t{flex:1;min-width:0;font-size:14px;line-height:1.4}
+.fb.size-list .fsum .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsum .k{font:700 11px/1.2 Nunito,sans-serif;color:#6E583C;background:#F7E7CE;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.eng-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.eng-stats div{padding:14px;border-radius:14px;background:#FBF1E2;display:flex;flex-direction:column;gap:4px}
+.eng-stats b{font:800 24px/1 'Baloo Chettan 2',sans-serif}
+.eng-stats i{display:block;height:6px;border-radius:999px;background:#F0E2CC;overflow:hidden}
+.eng-stats i s{display:block;height:100%;background:#8A6F4D;text-decoration:none}
+.tbl-eng{overflow-x:auto;border:1px solid #F0E4D0;border-radius:14px}
+.tbl-eng table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+.tbl-eng th,.tbl-eng td{padding:11px 14px;border-bottom:1px solid #F0E4D0;text-align:left}
+.tbl-eng tr:last-child td{border-bottom:0}
+.tbl-eng th{font:800 11px/1.2 Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6E583C;background:#FBF1E2}
+.st{display:inline-flex;padding:3px 9px;border-radius:999px;font:700 12px/1.2 Nunito,sans-serif;white-space:nowrap}
+.st.done{background:#EEF5EF;color:#2F6B3D}.st.open{background:#F7E7CE;color:#6E583C}.st.none{background:#FBEAE6;color:#8E2F1F}
+.pick-st{display:flex;flex-direction:column;gap:2px;max-height:220px;overflow:auto;padding:6px;border:1px solid #E4CFAE;border-radius:12px}
+.pick-st label{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 8px;border-radius:8px;font-size:14px;cursor:pointer}
+.pick-st label:hover{background:#FFFBF5}
+.pick-st input{width:18px;height:18px;accent-color:#8A6F4D}
+.note-box{padding:12px 14px;border-radius:12px;background:#FBF1E2;font-size:13px;line-height:1.5;color:#5C554D}
+@media (max-width:760px){.eng-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.fb-sizes button{padding:0 8px;font-size:0;gap:0}.fq-grid{grid-template-columns:minmax(0,1fr)}.fq-type{flex:1 1 100%}}
 </style>
 </helmet>
 <div style="display: flex; flex-wrap: wrap; min-height: 100vh">
@@ -40,6 +108,7 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
       <a class="nav" href="Teacher-Students.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM22 19v-1a4 4 0 0 0-3-3.9M16 4.1a4 4 0 0 1 0 7.8"/></svg>My students</a>
       <a class="nav on" href="Teacher-Quiz-Builder.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5zM9 12l2 2 4-4"/></svg>Homework &amp; quizzes</a>
       <a class="nav" href="Teacher-Courses.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM8 7h7"/></svg>My courses</a>
+      <a class="nav" href="Teacher-Library.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 .8-3.6 14.4-3-.8"/></svg>Library</a>
       <a class="nav" href="Teacher-Chat.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Chat</a>
       <a class="nav" href="Teacher-Calendar.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v15H4zM4 10h16M9 3v4M15 3v4"/></svg>Calendar &amp; attendance</a>
       <a class="nav" href="Notifications.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>Notifications</a>
@@ -56,12 +125,13 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
     <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
       <form class="card" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
         <h2 class="h2">Details</h2>
+        <label class="field" for="qk">Type<select id="qk"><option>Homework</option><option>Quiz</option><option>Exam</option><option>Assessment</option></select></label>
         <label class="field" for="qt">Title<input id="qt" value="Letters that join"></label>
         <label class="field" for="qc">Course<select id="qc"><option>Arabic Beginners</option><option>Arabic Intermediate</option></select></label>
         <label class="field" for="ql">Linked lesson<select id="ql"><option>Module 2 · Lesson 3 · Joining the letters</option></select></label>
-        <label class="field" for="qa">Give to<select id="qa"><option>Everyone in this course (12)</option><option>Chosen students</option></select></label>
+        <div id="giveto" style="display: flex; flex-direction: column; gap: 10px"></div>
         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
-          <label class="field" for="qd">Due date<input id="qd" value="Sat 23 Nov"></label>
+          <label class="field" for="qd">Due date<input id="qd" type="date" value="2026-12-05" min="2026-12-03"></label>
           <label class="field" for="qm">Time limit<select id="qm"><option>None</option><option>15 min</option><option>30 min</option></select></label>
         </div>
         <label class="field" for="qw">When students see it<select id="qw"><option>Pops up during the video at 05:00</option><option>After the lesson, as homework</option></select></label>
@@ -71,37 +141,27 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
       </form>
 
       <div class="card" style="flex: 2 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><h2 class="h2">Questions</h2><span class="small">4 questions · 3 marked automatically</span></div>
-        <div class="q">
-          <div style="display: flex; justify-content: space-between; gap: 10px"><span class="chip">1 · Multiple choice</span><span class="small">Tick the right answer</span></div>
-          <label class="field" for="q1">Question<input id="q1" value="Which letter never joins to the letter after it?"></label>
-          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
-            <span class="opt"><input type="radio" name="r1" aria-label="Mark as correct" style="width: 20px; height: 20px"><span lang="ar" style="font: 400 24px/1 Amiri, serif">ب</span></span>
-            <span class="opt right"><input type="radio" name="r1" checked aria-label="Mark as correct" style="width: 20px; height: 20px; accent-color: #3F7D4E"><span lang="ar" style="font: 400 24px/1 Amiri, serif">د</span><span class="small" style="margin-left: auto; color: #2F6B3D; font-weight: 700">Correct</span></span>
-            <span class="opt"><input type="radio" name="r1" aria-label="Mark as correct" style="width: 20px; height: 20px"><span lang="ar" style="font: 400 24px/1 Amiri, serif">ت</span></span>
-            <span class="opt"><input type="radio" name="r1" aria-label="Mark as correct" style="width: 20px; height: 20px"><span lang="ar" style="font: 400 24px/1 Amiri, serif">ن</span></span>
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px">
+          <span style="display: flex; flex-direction: column; gap: 2px"><h2 class="h2">Questions</h2><span class="small" id="fb-count">4 questions</span></span>
+          <div role="group" aria-label="Question size" class="fb-sizes">
+            <button type="button" data-size="large" aria-pressed="true" title="Large"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>Large</button>
+            <button type="button" data-size="medium" aria-pressed="false" title="Medium"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/></svg>Medium</button>
+            <button type="button" data-size="small" aria-pressed="false" title="Small"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Small</button>
+            <button type="button" data-size="list" aria-pressed="false" title="List"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.5M4 12h.5M4 18h.5"/></svg>List</button>
           </div>
         </div>
-        <div class="q">
-          <span class="chip" style="align-self: flex-start">2 · True or false</span>
-          <label class="field" for="q2">Statement<input id="q2" value="The letter ث has three dots."></label>
-          <div style="display: flex; gap: 8px"><span class="opt right" style="flex: 1"><input type="radio" name="r2" checked aria-label="True is correct" style="width: 20px; height: 20px; accent-color: #3F7D4E">True</span><span class="opt" style="flex: 1"><input type="radio" name="r2" aria-label="False is correct" style="width: 20px; height: 20px">False</span></div>
-        </div>
-        <div class="q">
-          <span class="chip" style="align-self: flex-start">3 · Multiple choice</span>
-          <span style="font-size: 15px">Ba (ب) and Ta (ت) are different because of… <span class="small">(4 options, "Their dots" is correct)</span></span>
-        </div>
-        <div class="q">
-          <div style="display: flex; justify-content: space-between; gap: 10px"><span class="chip">4 · Written answer</span><span class="small">You mark this one</span></div>
-          <label class="field" for="q4">Question<input id="q4" value="Write the word for &quot;book&quot; with all its letters joined."></label>
-        </div>
-        <div style="display: flex; flex-wrap: wrap; gap: 10px">
-          <button class="add" type="button">+ Multiple choice</button>
-          <button class="add" type="button">+ True / false</button>
-          <button class="add" type="button">+ Written answer</button>
-          <button class="add" type="button">+ Audio recitation</button>
-        </div>
+        <div id="fb" class="fb size-large"></div>
+        <button class="add" id="fb-add" type="button" style="align-self: flex-start">+ Add question</button>
       </div>
+    </div>
+
+    <div class="card" id="eng" style="display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px">
+        <span style="display: flex; flex-direction: column; gap: 2px"><h2 class="h2">Engagement board</h2><span class="small" id="eng-sub">Homework: Letters that join · due Sat 5 Dec</span></span>
+        <div role="group" aria-label="Level" class="eng-tabs"><button type="button" data-lv="Beginner" aria-pressed="true">Beginner</button><button type="button" data-lv="Intermediate" aria-pressed="false">Intermediate</button><button type="button" data-lv="Advanced" aria-pressed="false">Advanced</button></div>
+      </div>
+      <div class="eng-stats" id="eng-stats"></div>
+      <div class="tbl-eng"><table><thead><tr><th>Student</th><th>Status</th><th>Score</th><th>Time spent</th><th>Last seen</th></tr></thead><tbody id="eng-rows"></tbody></table></div>
     </div>
 
     <div class="card" style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center">

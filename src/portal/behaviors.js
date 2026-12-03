@@ -368,6 +368,11 @@ const screens = {
   /* ---------- teacher ---------- */
   'Teacher-Dashboard'(root) {
     const d = db.get();
+    on(byText(root, 'Start on Google Meet'), (e, b) => {
+      db.update(x => { x.teacherStarted = true; });
+      const what = txt($('b', b.closest('.row')) || b).split('·').slice(1).join('·').trim();
+      toast(`Starting ${what || 'your class'} on Google Meet · your attendance is recorded`);
+    });
     const p = d.pending.filter(x => !d.reviewed[x.title]).length;
     if (p) { const c = byText(root, 'Arabic for travellers', 'b')[0]?.parentElement; c?.insertAdjacentHTML('afterend', `<div style="display:flex;justify-content:space-between;gap:10px;font-size:14px"><b>${p} item(s) you sent</b><span style="display:inline-flex;padding:3px 9px;border-radius:999px;background:#F7E7CE;color:#6E583C;font:700 12px/1.2 Nunito,sans-serif">Waiting for approval</span></div>`); }
     Object.entries(d.reviewed).forEach(([t, s]) => { const tag = byText(root, t, 'b')[0]?.nextElementSibling; if (tag) tag.textContent = s === 'approved' ? 'Live' : 'Changes requested'; });
@@ -388,6 +393,12 @@ const screens = {
 
   'Teacher-Calendar'(root) {
     calendarClasses(root, 'teacher');
+    // every class in the calendar opens straight into Google Meet
+    $$('.week .ev', root).forEach(ev => {
+      ev.tabIndex = 0; ev.setAttribute('role', 'button'); ev.title = 'Start on Google Meet'; ev.style.cursor = 'pointer';
+      const go = () => { db.update(x => { x.teacherStarted = true; }); toast(`Starting ${txt($('b', ev))} at ${txt($('.et', ev))} on Google Meet`); };
+      ev.addEventListener('click', go); ev.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    });
     const d = db.get();
     $$('.seg', root).forEach(seg => {
       const name = seg.getAttribute('aria-label');
@@ -406,9 +417,13 @@ const screens = {
     on(byText(root, 'Start on Google Meet'), () => { db.update(x => { x.teacherStarted = true; }); toast('Class started · your attendance is recorded. Google Meet opens in a new tab once Google Workspace is connected.'); });
   },
 
+  'Teacher-Library'(root) { libraryManager(root); },
+  'Admin-Library'(root) { libraryManager(root); },
+
   'Teacher-Quiz-Builder'(root, ctx) {
-    const qWrap = byText(root, 'Questions', 'h2')[0]?.closest('.card');
-    const adders = $$('button.add', root);
+    formBuilder(root);
+    const qWrap = null;
+    const adders = [];
     adders.forEach(b => on(b, () => {
       const kind = txt(b).replace('+ ', '');
       const n = $$('.q', qWrap).length + 1;
@@ -422,12 +437,6 @@ const screens = {
     const show = $('#qs', root);
     if (show) { show.checked = db.get().showAnswers !== false; show.addEventListener('change', () => { db.update(x => { x.showAnswers = show.checked; }); toast(show.checked ? 'Students will see the right answers after submitting' : 'Students will only see right / wrong, not the answers'); }); }
     on(byText(root, 'Preview as student'), () => ctx.go(ctx.linkTo('Student-Lesson-Quiz')));
-    on(byText(root, 'Publish to students'), () => {
-      const title = $('#qt', root).value.trim() || 'New quiz';
-      db.update(x => x.homework.unshift({ title, course: selText($('#qc', root)).split(' ')[0] || 'Arabic', due: $('#qd', root).value || 'soon' }));
-      db.notify('student', `New homework: ${title}`, `${selText($('#qc', root))} · due ${$('#qd', root).value}`);
-      toast(`"${title}" published · students are notified`);
-    });
     const drop = byText(root, 'Drop a video', 'b')[0]?.parentElement;
     if (drop) { drop.style.cursor = 'pointer'; drop.tabIndex = 0; drop.setAttribute('role', 'button'); on(drop, async () => { const f = await pickFile('video/*,.pdf'); if (!f) return; $('b', drop).textContent = `${f.name} · ready`; toast(`${f.name} uploaded to Lesson 4`); }); }
     const tag = byText(root, 'Lesson 4 · Draft', 'span')[0];
@@ -726,6 +735,296 @@ function chat(root, me) {
   on(sendBtn, go);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
   on($('[aria-label^="Attach"]', root), async () => { const f = await pickFile('image/*,.pdf'); if (f) { send({ from: me, file: `${f.name} · ${Math.max(1, Math.round(f.size / 1024))} KB`, time: nowLabel() }); toast(`${f.name} sent`); } });
+}
+
+/* ======================= library: lessons with three sections, and crash courses ======================= */
+const SECTIONS = ['Beginner', 'Intermediate', 'Advanced'];
+const LIB_SEED = [
+  { kind: 'lesson', subject: 'Arabic', lesson: 'Module 2 · Lesson 3 · Joining the letters', section: 'Beginner', type: 'PDF', title: 'Joining letters worksheet', by: 'Ustadha Hanan', status: 'Live' },
+  { kind: 'lesson', subject: 'Arabic', lesson: 'Module 2 · Lesson 3 · Joining the letters', section: 'Beginner', type: 'Video', title: 'Joining ب ت ث slowly', by: 'Ustadha Hanan', status: 'Live' },
+  { kind: 'lesson', subject: 'Arabic', lesson: 'Module 2 · Lesson 3 · Joining the letters', section: 'Intermediate', type: 'PDF', title: 'Joining practice: short words', by: 'Ustadha Hanan', status: 'Live' },
+  { kind: 'lesson', subject: 'Arabic', lesson: 'Module 2 · Lesson 3 · Joining the letters', section: 'Advanced', type: 'Video', title: 'Reading joined words fast', by: 'Ustadha Hanan', status: 'Live' },
+  { kind: 'lesson', subject: 'Arabic', lesson: 'Module 2 · Lesson 4 · Letters that never join forward', section: 'Beginner', type: 'PDF', title: 'The six letters chart', by: 'Ustadha Hanan', status: 'Live' },
+  { kind: 'lesson', subject: "Qur'an", lesson: 'Tajweed · Lesson 11 · Noon Sakinah', section: 'Beginner', type: 'PDF', title: 'Noon Sakinah worksheet', by: 'Ustadha Hadjer', status: 'Live' },
+  { kind: 'lesson', subject: "Qur'an", lesson: 'Tajweed · Lesson 11 · Noon Sakinah', section: 'Intermediate', type: 'Video', title: 'Ikhfa examples', by: 'Ustadha Hadjer', status: 'Live' },
+  { kind: 'lesson', subject: "Qur'an", lesson: 'Tajweed · Lesson 11 · Noon Sakinah', section: 'Advanced', type: 'Video', title: 'Surah al-Mulk practice', by: 'Ustadha Hadjer', status: 'Live' },
+  { kind: 'crash', title: 'Fiqh of prayer', lessons: 15, price: '£300', by: 'Ustadha Hafssa B', status: 'Live' },
+  { kind: 'crash', title: 'Arabic reading & writing', lessons: 15, price: '£300', by: 'Ustadha Hanan', status: 'Live' },
+  { kind: 'crash', title: "Juz 'Amma course", lessons: 15, price: '£300', by: 'Ustadha Hadjer', status: 'Live' },
+];
+const LESSONS_BY_SUBJECT = {
+  Arabic: ['Module 2 · Lesson 3 · Joining the letters', 'Module 2 · Lesson 4 · Letters that never join forward', 'Module 3 · Lesson 1 · Short vowels'],
+  "Qur'an": ['Tajweed · Lesson 11 · Noon Sakinah', 'Tajweed · Lesson 12 · Meem Sakinah'],
+  'Islamic Studies': ['Aqeedah · Lesson 1 · Tawheed', 'Fiqh · Lesson 1 · Wudu'],
+};
+function libraryManager(root) {
+  const box = $('#libm', root); if (!box) return;
+  const mode = box.dataset.mode; const me = 'Ustadha Hanan';
+  const ICON = (d) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const EDIT = ICON('M4 20h4L19 9l-4-4L4 16zM14 6l4 4'), DEL = ICON('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3');
+  const items = () => { const d = db.get(); if (!d.libItems) { d.libItems = LIB_SEED.map((x, i) => ({ id: i + 1, ...x })); db.save(); } return d.libItems.map(it => ({ ...it, status: it.status === 'Live' ? 'Live' : d.reviewed[it.title] === 'approved' ? 'Live' : d.reviewed[it.title] === 'changes' ? 'Changes asked' : it.status })); };
+  const mine = (it) => mode === 'super' || it.by === me;
+  let tab = 'lessons'; let subject = mode === 'teacher' ? 'Arabic' : 'All'; let editing = null;
+  const tag = (st) => `<span class="tg ${st === 'Live' ? 'live' : st === 'Changes asked' ? 'ch' : 'wait'}">${esc(st)}</span>`;
+  const draw = () => {
+    const all = items();
+    const subjects = mode === 'teacher' ? ['Arabic'] : ['All', ...Object.keys(LESSONS_BY_SUBJECT)];
+    const ed = editing ? all.find(x => x.id === editing) : null;
+    const isCrash = ed ? ed.kind === 'crash' : tab === 'crash';
+    box.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center">
+        <div class="lm-tabs" role="group" aria-label="Show"><button type="button" data-tab="lessons" aria-pressed="${tab === 'lessons'}">Lessons</button><button type="button" data-tab="crash" aria-pressed="${tab === 'crash'}">Crash courses</button></div>
+        ${tab === 'lessons' && subjects.length > 1 ? `<label class="lm-f" style="flex-direction:row;align-items:center;gap:8px">Subject<select id="lm-subj" style="min-width:180px">${subjects.map(s => `<option${s === subject ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>` : ''}
+      </div>
+      <form class="card" id="lm-form" style="display:flex;flex-direction:column;gap:12px">
+        <h2 class="h2" style="font-size:18px">${ed ? 'Edit item' : isCrash ? 'Add a crash course' : 'Add to a lesson'}</h2>
+        <div class="lm-form">
+          ${isCrash ? `
+            <label class="lm-f wide">Title<input id="lm-title" required value="${esc(ed?.title || '')}" placeholder="e.g. Seerah in 10 lessons"></label>
+            <label class="lm-f">Teacher<input id="lm-by" value="${esc(ed?.by || me)}"${mode === 'teacher' ? ' readonly' : ''}></label>
+            <label class="lm-f">Lessons<input id="lm-lessons" type="number" min="1" value="${esc(ed?.lessons || 10)}"></label>
+            <label class="lm-f">Price<input id="lm-price" value="${esc(ed?.price || '£300')}"></label>
+            <span class="small" style="align-self:center">Crash courses have no sections.</span>` : `
+            <label class="lm-f">Subject<select id="lm-subject">${Object.keys(LESSONS_BY_SUBJECT).filter(s => mode === 'super' || s === 'Arabic').map(s => `<option${s === (ed?.subject || (subject !== 'All' ? subject : 'Arabic')) ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
+            <label class="lm-f wide">Lesson<select id="lm-lesson"></select></label>
+            <label class="lm-f">Section<select id="lm-section">${SECTIONS.map(s => `<option${s === ed?.section ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
+            <label class="lm-f">Type<select id="lm-type">${['PDF', 'Video', 'Worksheet', 'Audio'].map(s => `<option${s === ed?.type ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
+            <label class="lm-f">Title<input id="lm-title" required value="${esc(ed?.title || '')}" placeholder="e.g. Joining practice sheet"></label>`}
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+          ${ed ? '' : '<button class="btn" type="button" id="lm-file">Choose file</button><span class="small" id="lm-fname">No file chosen</span>'}
+          <span style="flex:1"></span>
+          ${ed ? '<button class="btn" type="button" id="lm-cancel">Cancel</button>' : ''}
+          <button class="btn p" type="submit">${ed ? 'Save changes' : mode === 'teacher' ? 'Send for approval' : 'Add to library'}</button>
+        </div>
+      </form>
+      <div id="lm-list" style="display:flex;flex-direction:column;gap:14px"></div>`;
+    // lesson choices follow the subject
+    const subjSel = $('#lm-subject', box), lesSel = $('#lm-lesson', box);
+    const fillLessons = () => { if (!lesSel) return; lesSel.innerHTML = LESSONS_BY_SUBJECT[subjSel.value].map(l => `<option${l === ed?.lesson ? ' selected' : ''}>${esc(l)}</option>`).join(''); };
+    subjSel?.addEventListener('change', fillLessons); fillLessons();
+    $$('.lm-tabs button', box).forEach(b => { b.dataset.wired = '1'; b.addEventListener('click', () => { tab = b.dataset.tab; editing = null; draw(); }); });
+    $('#lm-subj', box)?.addEventListener('change', (e) => { subject = e.target.value; draw(); });
+    let file = null;
+    const fileBtn = $('#lm-file', box); if (fileBtn) { fileBtn.dataset.wired = '1'; fileBtn.addEventListener('click', async () => { const f = await pickFile(isCrash ? 'image/*,.pdf' : '.pdf,video/*,audio/*'); if (f) { file = f; $('#lm-fname', box).textContent = f.name; } }); }
+    const cancel = $('#lm-cancel', box); if (cancel) { cancel.dataset.wired = '1'; cancel.addEventListener('click', () => { editing = null; draw(); }); }
+    $('#lm-form', box).addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = $('#lm-title', box).value.trim(); if (!title) { toast('Give the item a title', 'err'); $('#lm-title', box).focus(); return; }
+      const data = isCrash
+        ? { kind: 'crash', title, by: $('#lm-by', box).value.trim() || me, lessons: +$('#lm-lessons', box).value || 10, price: $('#lm-price', box).value.trim() || '£300' }
+        : { kind: 'lesson', subject: subjSel.value, lesson: lesSel.value, section: $('#lm-section', box).value, type: $('#lm-type', box).value, title };
+      if (ed) {
+        db.update(x => { const it = x.libItems.find(i => i.id === ed.id); Object.assign(it, data); (x.log = x.log || []).push({ text: `Library item edited: ${title}`, type: 'Courses', at: nowLabel() }); });
+        editing = null; toast('Changes saved'); draw(); return;
+      }
+      const status = mode === 'teacher' ? 'Waiting for approval' : 'Live';
+      db.update(x => {
+        const id = Math.max(0, ...x.libItems.map(i => i.id)) + 1;
+        x.libItems.push({ id, by: me, ...data, file: file?.name || '', status });
+        if (mode === 'teacher') { x.pending.push({ title, kind: isCrash ? 'Crash course' : `Library ${data.type}`, by: me }); }
+        else (x.log = x.log || []).push({ text: `Added to the library: ${title}`, type: 'Courses', at: nowLabel() });
+      });
+      if (mode === 'teacher') { db.notify('support', isCrash ? 'Crash course waiting for approval' : 'Library item waiting for approval', `${title} · ${me}`); toast('Sent to SOU · it goes live once a Light admin approves it'); }
+      else toast(`${title} added to the library`);
+      tab = isCrash ? 'crash' : 'lessons'; draw();
+    });
+    // list
+    const list = $('#lm-list', box);
+    const acts = (it) => (mine(it) ? `<span class="lm-acts"><button type="button" data-edit="${it.id}" aria-label="Edit ${esc(it.title)}" title="Edit">${EDIT}</button><button type="button" data-del="${it.id}" aria-label="Delete ${esc(it.title)}" title="Delete">${DEL}</button></span>` : '');
+    if (tab === 'crash') {
+      const cc = all.filter(x => x.kind === 'crash');
+      list.innerHTML = `<div class="lm-crash">${cc.map(it => `<div class="lm-cc"><div style="display:flex;justify-content:space-between;gap:8px">${tag(it.status)}${acts(it)}</div><b style="font-size:16px">${esc(it.title)}</b><span class="small">${esc(it.lessons)} lessons · ${esc(it.by)}</span><b style="font:800 20px/1 'Baloo Chettan 2',sans-serif">${esc(it.price)}</b></div>`).join('') || '<span class="lm-empty">No crash courses yet.</span>'}</div>`;
+    } else {
+      const subs = mode === 'teacher' ? ['Arabic'] : subject === 'All' ? Object.keys(LESSONS_BY_SUBJECT) : [subject];
+      list.innerHTML = subs.map(sub => {
+        const lessons = LESSONS_BY_SUBJECT[sub];
+        return `<h3 style="margin:4px 0 -4px;font:800 16px/1.2 'Baloo Chettan 2',sans-serif">${esc(sub)}</h3>` + lessons.map(les => {
+          const inLes = all.filter(x => x.kind === 'lesson' && x.subject === sub && x.lesson === les);
+          return `<section class="lm-lesson"><header><b style="font-size:15px">${esc(les)}</b><span class="small">${inLes.length} item${inLes.length === 1 ? '' : 's'}</span></header><div class="lm-secs">${SECTIONS.map(sec => {
+            const its = inLes.filter(x => x.section === sec);
+            return `<div class="lm-sec"><h4>${sec}</h4>${its.map(it => `<div class="lm-item"><span class="tx"><b>${esc(it.title)}</b><span class="small">${esc(it.type)} · ${esc(it.by)}</span> ${it.status === 'Live' ? '' : tag(it.status)}</span>${acts(it)}</div>`).join('') || '<span class="lm-empty">Nothing yet</span>'}</div>`;
+          }).join('')}</div></section>`;
+        }).join('');
+      }).join('');
+    }
+    $$('[data-edit]', list).forEach(b => { b.dataset.wired = '1'; b.addEventListener('click', () => { editing = +b.dataset.edit; draw(); $('#lm-title', box)?.focus(); box.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
+    $$('[data-del]', list).forEach(b => { b.dataset.wired = '1'; b.addEventListener('click', () => {
+      const it = all.find(x => x.id === +b.dataset.del); if (!it || !confirm(`Delete "${it.title}" from the library?`)) return;
+      db.update(x => { x.libItems = x.libItems.filter(i => i.id !== it.id); (x.log = x.log || []).push({ text: `Library item deleted: ${it.title}`, type: 'Courses', at: nowLabel() }); });
+      toast(`"${it.title}" deleted`); draw();
+    }); });
+  };
+  draw();
+}
+
+/* ======================= teacher: Google-Forms-style builder ======================= */
+const LEVELS = {
+  Beginner: [['Aisha Rahman', 'done', '3/4', '14 min', 'Today'], ['Zainab Khan', 'none', '–', '–', '9 days ago'], ['Ibrahim Musa', 'open', '–', '6 min', 'Yesterday'], ['Omar Bello', 'done', '4/4', '11 min', 'Today']],
+  Intermediate: [['Yusuf Ali', 'done', '2/4', '18 min', 'Yesterday'], ['Layla Said', 'open', '–', '4 min', 'Today'], ['Hamza Idris', 'none', '–', '–', '3 days ago']],
+  Advanced: [['Maryam Kareem', 'done', '4/4', '9 min', 'Today'], ['Sumayyah Hussain', 'done', '4/4', '12 min', 'Yesterday']],
+};
+const QTYPES = [
+  ['short', 'Short answer'], ['paragraph', 'Paragraph'], ['mc', 'Multiple choice'], ['checkbox', 'Checkboxes'],
+  ['dropdown', 'Dropdown'], ['grid', 'Checkbox grid'], ['upload', 'File upload'], ['arabic', 'Arabic writing · photo upload'],
+];
+const SEED_QUESTIONS = [
+  { type: 'mc', title: 'Which letter never joins to the letter after it?', options: ['ب', 'د', 'ت', 'ن'], correct: [1], required: true },
+  { type: 'checkbox', title: 'Which of these letters have dots?', options: ['ب', 'ح', 'ث', 'ر'], correct: [0, 2], required: true },
+  { type: 'grid', title: 'Tick the shape each letter takes at the start of a word', rows: ['ب', 'ت'], cols: ['Joins', 'Does not join'], required: false },
+  { type: 'arabic', title: 'Write the word Allah.', hint: 'Write it on paper, take a picture of the word you have written and upload it.', required: true },
+];
+function formBuilder(root) {
+  const fb = $('#fb', root); if (!fb) return;
+  const ICON = (d, w = 20) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const I = { copy: ICON('M9 9h11v11H9zM5 15H4V4h11v1'), del: ICON('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'), x: ICON('M6 6l12 12M18 6L6 18', 18), ok: ICON('M5 12l5 5 9-10', 18), up: ICON('M12 16V4M7 9l5-5 5 5M5 20h14', 18) };
+  let qs = (db.get().builder || SEED_QUESTIONS).map(q => JSON.parse(JSON.stringify(q)));
+  let active = 0; let size = 'large';
+  const save = () => { db.update(x => { x.builder = qs; }); };
+  const typeName = (t) => (QTYPES.find(q => q[0] === t) || [, t])[1];
+  const count = () => { const c = $('#fb-count', root); const auto = qs.filter(q => ['mc', 'checkbox', 'dropdown'].includes(q.type)).length; if (c) c.textContent = `${qs.length} question${qs.length === 1 ? '' : 's'} · ${auto} marked automatically`; };
+  const draw = () => {
+    fb.className = 'fb size-' + size; fb.innerHTML = '';
+    qs.forEach((q, i) => fb.appendChild(size === 'large' || size === 'medium' ? card(q, i) : summary(q, i)));
+    count();
+  };
+  const summary = (q, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'fsum'; b.dataset.wired = '1';
+    b.innerHTML = `<span class="n">${i + 1}</span><span class="t">${esc(q.title || 'Untitled question')}</span><span class="k">${esc(typeName(q.type))}${q.required ? ' · required' : ''}</span>`;
+    b.addEventListener('click', () => { active = i; setSize('large'); });
+    return b;
+  };
+  const card = (q, i) => {
+    const el = document.createElement('div'); el.className = 'fq' + (i === active ? ' on' : '');
+    el.addEventListener('focusin', () => { if (active !== i) { active = i; $$('.fq', fb).forEach((c, k) => c.classList.toggle('on', k === i)); } });
+    const top = document.createElement('div'); top.className = 'fq-top';
+    top.innerHTML = `<input class="fq-title" aria-label="Question ${i + 1}" placeholder="Question" value="${esc(q.title || '')}"><select class="fq-type" aria-label="Question type">${QTYPES.map(([v, l]) => `<option value="${v}"${v === q.type ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+    $('.fq-title', top).addEventListener('input', (e) => { q.title = e.target.value; save(); });
+    $('.fq-type', top).addEventListener('change', (e) => {
+      q.type = e.target.value;
+      if (['mc', 'checkbox', 'dropdown'].includes(q.type) && !q.options) { q.options = ['Option 1']; q.correct = []; }
+      if (q.type === 'grid' && !q.rows) { q.rows = ['Row 1']; q.cols = ['Column 1', 'Column 2']; }
+      if (q.type === 'arabic' && !q.hint) q.hint = 'Write it on paper, take a picture of what you wrote and upload it.';
+      save(); draw();
+    });
+    el.appendChild(top);
+    el.appendChild(body(q));
+    const foot = document.createElement('div'); foot.className = 'fq-foot';
+    foot.innerHTML = `<button type="button" class="ic-btn" data-a="copy" aria-label="Duplicate question" title="Duplicate">${I.copy}</button><button type="button" class="ic-btn" data-a="del" aria-label="Delete question" title="Delete">${I.del}</button><span class="fq-req">Required <button type="button" class="sw${q.required ? ' on' : ''}" role="switch" aria-checked="${!!q.required}" aria-label="Required"><i></i></button></span>`;
+    $$('button', foot).forEach(b => { b.dataset.wired = '1'; });
+    $('[data-a="copy"]', foot).addEventListener('click', () => { qs.splice(i + 1, 0, JSON.parse(JSON.stringify(q))); active = i + 1; save(); draw(); toast('Question duplicated'); });
+    $('[data-a="del"]', foot).addEventListener('click', () => { if (qs.length === 1) { toast('Keep at least one question', 'err'); return; } qs.splice(i, 1); active = Math.max(0, i - 1); save(); draw(); toast('Question deleted'); });
+    $('.sw', foot).addEventListener('click', (e) => { q.required = !q.required; e.currentTarget.classList.toggle('on', q.required); e.currentTarget.setAttribute('aria-checked', q.required); save(); count(); });
+    el.appendChild(foot);
+    return el;
+  };
+  const body = (q) => {
+    const b = document.createElement('div'); b.style.cssText = 'display:flex;flex-direction:column;gap:4px';
+    if (q.type === 'short') b.innerHTML = '<div class="fq-hint" style="border-bottom:1px dotted #CDB48D;padding:8px 0;width:50%">Short answer text</div>';
+    if (q.type === 'paragraph') b.innerHTML = '<div class="fq-hint" style="border-bottom:1px dotted #CDB48D;padding:8px 0">Long answer text</div>';
+    if (q.type === 'upload' || q.type === 'arabic') {
+      b.innerHTML = `${q.type === 'arabic' ? `<label class="fq-hint" style="display:flex;flex-direction:column;gap:4px">Instructions for students<input class="fq-inst" value="${esc(q.hint || '')}"></label>` : ''}<div class="fq-upload">${I.up}<span><b>Add file</b> · students upload 1 ${q.type === 'arabic' ? 'photo' : 'file'} · max 10 MB${q.type === 'arabic' ? ' · no typing, so the keyboard cannot write the answer for them' : ''}</span></div>`;
+      const hi = $('input', b); if (hi) hi.addEventListener('input', (e) => { q.hint = e.target.value; save(); });
+    }
+    if (['mc', 'checkbox', 'dropdown'].includes(q.type)) {
+      q.options = q.options || ['Option 1']; q.correct = q.correct || [];
+      q.options.forEach((o, k) => {
+        const right = q.correct.includes(k);
+        const row = document.createElement('div'); row.className = 'fq-opt' + (right ? ' right' : '');
+        const mark = q.type === 'dropdown' ? `<span class="num">${k + 1}.</span>` : `<span class="mk ${q.type === 'mc' ? 'r' : 'c'}"></span>`;
+        row.innerHTML = `${mark}<input type="text" aria-label="Option ${k + 1}" value="${esc(o)}"${/[؀-ۿ]/.test(o) ? ' lang="ar" style="font:400 22px/1.3 Amiri,serif;text-align:left"' : ''}><button type="button" class="ic-btn${right ? ' ok' : ''}" data-wired="1" aria-label="${right ? 'Correct answer' : 'Mark as correct'}" title="${right ? 'Correct answer' : 'Mark as correct'}">${I.ok}</button><button type="button" class="ic-btn" data-wired="1" aria-label="Remove option" title="Remove">${I.x}</button>`;
+        $('input', row).addEventListener('input', (e) => { q.options[k] = e.target.value; save(); });
+        const [okB, xB] = $$('button', row);
+        okB.addEventListener('click', () => { q.correct = q.type === 'checkbox' ? (right ? q.correct.filter(c => c !== k) : [...q.correct, k]) : [k]; save(); draw(); });
+        xB.addEventListener('click', () => { if (q.options.length === 1) return; q.options.splice(k, 1); q.correct = q.correct.filter(c => c !== k).map(c => (c > k ? c - 1 : c)); save(); draw(); });
+        b.appendChild(row);
+      });
+      const add = document.createElement('button'); add.type = 'button'; add.className = 'fq-addopt'; add.dataset.wired = '1'; add.textContent = 'Add option';
+      add.addEventListener('click', () => { q.options.push(`Option ${q.options.length + 1}`); save(); draw(); });
+      b.appendChild(add);
+      const tip = document.createElement('span'); tip.className = 'fq-hint'; tip.style.paddingLeft = '28px';
+      tip.textContent = q.correct.length ? 'Marked automatically · tick shows the right answer' : 'Tick the right answer so it is marked automatically';
+      b.appendChild(tip);
+    }
+    if (q.type === 'grid') {
+      q.rows = q.rows || ['Row 1']; q.cols = q.cols || ['Column 1', 'Column 2'];
+      const g = document.createElement('div'); g.className = 'fq-grid';
+      ['rows', 'cols'].forEach(key => {
+        const col = document.createElement('div'); col.innerHTML = `<h4>${key === 'rows' ? 'Rows' : 'Columns'}</h4>`;
+        q[key].forEach((v, k) => {
+          const row = document.createElement('div'); row.className = 'fq-opt';
+          row.innerHTML = `<span class="num">${k + 1}.</span><input type="text" aria-label="${key === 'rows' ? 'Row' : 'Column'} ${k + 1}" value="${esc(v)}"><button type="button" class="ic-btn" data-wired="1" aria-label="Remove" title="Remove">${I.x}</button>`;
+          $('input', row).addEventListener('input', (e) => { q[key][k] = e.target.value; save(); });
+          $('button', row).addEventListener('click', () => { if (q[key].length === 1) return; q[key].splice(k, 1); save(); draw(); });
+          col.appendChild(row);
+        });
+        const add = document.createElement('button'); add.type = 'button'; add.className = 'fq-addopt'; add.style.paddingLeft = '32px'; add.dataset.wired = '1'; add.textContent = key === 'rows' ? 'Add row' : 'Add column';
+        add.addEventListener('click', () => { q[key].push(`${key === 'rows' ? 'Row' : 'Column'} ${q[key].length + 1}`); save(); draw(); });
+        col.appendChild(add); g.appendChild(col);
+      });
+      b.appendChild(g);
+    }
+    return b;
+  };
+  const setSize = (sz) => { size = sz; $$('.fb-sizes button', root).forEach(b => b.setAttribute('aria-pressed', b.dataset.size === sz)); draw(); };
+  $$('.fb-sizes button', root).forEach(b => { b.dataset.wired = '1'; b.addEventListener('click', () => setSize(b.dataset.size)); });
+  on($('#fb-add', root), () => { qs.push({ type: 'mc', title: '', options: ['Option 1'], correct: [], required: false }); active = qs.length - 1; save(); if (size !== 'large' && size !== 'medium') size = 'large'; setSize(size); const t = $$('.fq-title', fb).pop(); t?.focus(); });
+  draw();
+
+  /* who it is for: homework goes to chosen students in one level; quizzes, exams and assessments to the whole course */
+  const kind = $('#qk', root), give = $('#giveto', root), publishBtn = byText(root, 'Publish to students')[0] || byText(root, 'Send for approval')[0];
+  let level = 'Beginner'; const picked = new Set(['Aisha Rahman']);
+  const drawGive = () => {
+    const k = selText(kind);
+    if (k === 'Homework') {
+      give.innerHTML = `<label class="field" for="qlv">Level<select id="qlv">${Object.keys(LEVELS).map(l => `<option${l === level ? ' selected' : ''}>${l}</option>`).join('')}</select></label><span style="font:700 14px/1.3 Nunito,sans-serif">Students (${LEVELS[level].length} in this level)</span><div class="pick-st">${LEVELS[level].map(([n]) => `<label><input type="checkbox" value="${esc(n)}"${picked.has(n) ? ' checked' : ''}>${esc(n)}</label>`).join('')}</div><span class="small">Homework goes only to the students you tick.</span>`;
+      $('#qlv', give).addEventListener('change', (e) => { level = e.target.value; picked.clear(); drawGive(); });
+      $$('.pick-st input', give).forEach(i => i.addEventListener('change', () => { if (i.checked) picked.add(i.value); else picked.delete(i.value); }));
+    } else {
+      give.innerHTML = `<div class="note-box"><b style="color:#2B2B2B">For everyone in ${esc(selText($('#qc', root)))} (12 students).</b> Quizzes, exams and assessments are set for the whole course.${k === 'Exam' ? ' Exams are checked by a Light admin before students can see them.' : ''}</div>`;
+    }
+    if (publishBtn) publishBtn.textContent = k === 'Exam' ? 'Send for approval' : 'Publish to students';
+  };
+  kind?.addEventListener('change', drawGive); $('#qc', root)?.addEventListener('change', drawGive);
+  drawGive();
+  if (publishBtn) {
+    publishBtn.dataset.wired = '1';
+    publishBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const k = selText(kind), title = $('#qt', root).value.trim() || 'Untitled', course = selText($('#qc', root));
+      const dueV = $('#qd', root).value; const due = dueV ? new Date(dueV + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : 'soon';
+      if (qs.some(q => !String(q.title || '').trim())) { toast('Every question needs a title', 'err'); return; }
+      if (k === 'Homework') {
+        if (!picked.size) { toast('Tick at least one student for this homework', 'err'); return; }
+        const names = [...picked];
+        db.update(x => { x.homework.unshift({ title, course: course.split(' ')[0], due, kind: k, level, students: names }); });
+        db.notify('student', `New homework: ${title}`, `${course} · ${level} · due ${due}`);
+        toast(`Homework sent to ${names.length} ${level.toLowerCase()} student${names.length === 1 ? '' : 's'}`);
+        const sub = $('#eng-sub', root); if (sub) sub.textContent = `Homework: ${title} · due ${due}`;
+      } else if (k === 'Exam') {
+        db.update(x => { if (!x.pending.some(p => p.title === title)) x.pending.push({ title, kind: 'Exam', by: 'Ustadha Hanan' }); });
+        db.notify('support', 'Exam waiting for approval', `${title} · ${course} · Ustadha Hanan`);
+        toast('Exam sent to SOU · students see it once a Light admin approves it');
+      } else {
+        db.update(x => { x.homework.unshift({ title, course: course.split(' ')[0], due, kind: k }); });
+        db.notify('student', `New ${k.toLowerCase()}: ${title}`, `${course} · everyone · due ${due}`);
+        toast(`${k} published to everyone in ${course}`);
+      }
+    });
+  }
+
+  /* engagement board, split by level */
+  let lv = 'Beginner';
+  const drawEng = () => {
+    const rows = LEVELS[lv]; const done = rows.filter(r => r[1] === 'done'); const opened = rows.filter(r => r[1] !== 'none');
+    const pct = (n) => Math.round(n / rows.length * 100);
+    const scores = done.map(r => parseInt(r[2], 10) / 4 * 100); const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+    $('#eng-stats', root).innerHTML = [['Opened', `${opened.length}/${rows.length}`, pct(opened.length)], ['Completed', `${done.length}/${rows.length}`, pct(done.length)], ['Average score', `${avg}%`, avg], ['Not started', `${rows.length - opened.length}`, pct(rows.length - opened.length)]]
+      .map(([l, v, w]) => `<div><span class="small">${l}</span><b>${v}</b><i><s style="width:${w}%"></s></i></div>`).join('');
+    $('#eng-rows', root).innerHTML = rows.map(([n, st, sc, t, seen]) => `<tr><td><b>${esc(n)}</b></td><td><span class="st ${st}">${st === 'done' ? 'Completed' : st === 'open' ? 'Opened' : 'Not opened'}</span></td><td>${sc}</td><td>${t}</td><td>${seen}</td></tr>`).join('');
+  };
+  $$('.eng-tabs button', root).forEach(b => { b.dataset.wired = '1'; b.addEventListener('click', () => { lv = b.dataset.lv; $$('.eng-tabs button', root).forEach(x => x.setAttribute('aria-pressed', x === b)); drawEng(); }); });
+  if ($('#eng-stats', root)) drawEng();
 }
 
 const DAY = { mon: 0, tue: 1, wed: 2, thu: 3, fri: 4, sat: 5, sun: 6 };

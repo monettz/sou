@@ -76,9 +76,15 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
               </div>
             </sc-if>
             <sc-if value="{{ isWritten }}" hint-placeholder-val="{{ false }}">
-              <label for="wa" style="display: flex; flex-direction: column; gap: 8px; font: 700 14px/1.3 Nunito, sans-serif">Your answer (type in Arabic)
-                <input id="wa" lang="ar" dir="rtl" placeholder="اكتب هنا" onInput="{{ typed }}" style="font: 400 28px/1.4 Amiri, serif; border: 1px solid #CDB48D; border-radius: 12px; padding: 10px 16px; min-height: 56px; box-sizing: border-box; width: 100%">
+              <span class="small" style="line-height: 1.5">Write it on paper with all its letters joined, take a picture and upload it. No typing, so the keyboard can't write the answer for you.</span>
+              <label for="wa" style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px dashed #CDB48D; border-radius: 12px; background: #FFFBF5; cursor: pointer; font: 700 14px/1.3 Nunito, sans-serif">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A73E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+                <span style="display: flex; flex-direction: column; gap: 2px"><span style="color: #1A73E8">{{ fileLabel }}</span><span class="small" style="font-weight: 400">Upload 1 photo · max 10 MB</span></span>
+                <input id="wa" type="file" accept="image/*" capture="environment" onChange="{{ chose }}" style="position: absolute; width: 1px; height: 1px; opacity: 0">
               </label>
+              <sc-if value="{{ hasPhoto }}" hint-placeholder-val="{{ false }}">
+                <img src="{{ preview }}" alt="Your photo of the word" style="max-width: 100%; max-height: 220px; align-self: flex-start; border-radius: 12px; border: 1px solid #E4CFAE">
+              </sc-if>
               <span class="small">Ustadha Hanan marks this one and can leave a comment.</span>
             </sc-if>
             <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center">
@@ -96,7 +102,7 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
                 <span style="font: 700 14px/1.4 Nunito, sans-serif; color: {{ r.color }}">{{ r.fb }}</span>
               </div>
             </sc-for>
-            <div style="padding: 12px 14px; border-radius: 14px; background: #FBF1E2; font-size: 14px"><b>4. Write the word for "book"</b><br><span class="small">Your answer: {{ written }} · waiting for Ustadha Hanan to mark</span></div>
+            <div style="padding: 12px 14px; border-radius: 14px; background: #FBF1E2; font-size: 14px"><b>4. Write the word for "book"</b><br><span class="small">Your photo: {{ written }} · waiting for Ustadha Hanan to mark</span></div>
             <a class="btn" href="Student-Dashboard.dc.html" style="align-self: flex-start">Back to dashboard</a>
           </div>
         </sc-if>
@@ -108,7 +114,7 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
             <span class="chip" style="align-self: flex-start">Your result</span>
             <span style="font: 800 52px/1 'Baloo Chettan 2', sans-serif">{{ scoreText }}</span>
             <span style="color: #E9D9BF">{{ percentText }} on the multiple-choice questions</span>
-            <span style="color: #E9D9BF; font-size: 14px; line-height: 1.5">Saved to your progress tracker. Your written answer is waiting for Ustadha Hanan to mark.</span>
+            <span style="color: #E9D9BF; font-size: 14px; line-height: 1.5">Saved to your progress tracker. Your photo answer is waiting for Ustadha Hanan to mark.</span>
           </div>
         </sc-if>
         <div class="card" style="display: flex; flex-direction: column; gap: 10px">
@@ -124,7 +130,7 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { step: 0, answers: {}, written: '', submitted: false };
+    this.state = { step: 0, answers: {}, written: '', preview: '', submitted: false };
   }
   renderVals() {
     const data = [
@@ -149,7 +155,7 @@ class Component extends DCLogic {
       isWritten: !isMC,
       stepText: 'Question ' + (step + 1) + ' of ' + total,
       progress: Math.round((step / total) * 100) + '%',
-      qText: isMC ? q.text : 'Write the word for "book" with all its letters joined.',
+      qText: isMC ? q.text : 'Write the word for "book" (كتاب) and upload a photo of it.',
       opts: isMC ? q.opts.map((label, oi) => ({
         label, cls: q.ar ? 'ar' : '', pressed: picked === oi ? 'true' : 'false',
         border: picked === oi ? '#8A6F4D' : '#E4CFAE', bg: picked === oi ? '#FBF1E2' : '#FFFFFF',
@@ -158,10 +164,13 @@ class Component extends DCLogic {
       cantGo: isMC ? picked === undefined : written.trim().length === 0,
       nextLabel: isMC ? 'Next question' : 'Submit quiz',
       hint: isMC ? (picked === undefined ? 'Choose an answer to continue' : 'You can’t come back to this question') : 'This finishes the quiz',
-      typed: (e) => { this.state.written = e.target.value; const btn = e.target.closest('.card').querySelector('.btn.p'); if (btn) btn.disabled = !e.target.value.trim(); },
+      chose: (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; if (f.size > 10 * 1024 * 1024) { alert('That photo is bigger than 10 MB. Please take a smaller one.'); return; } this.setState({ written: f.name, preview: URL.createObjectURL(f) }); },
+      fileLabel: written ? 'Change photo · ' + written : 'Add file',
+      hasPhoto: !!this.state.preview,
+      preview: this.state.preview,
       next: () => {
         if (isMC) { if (picked === undefined) return; this.setState({ step: step + 1 }); }
-        else { const w = (document.getElementById('wa') || {}).value || written; if (!w.trim()) return; this.setState({ written: w, submitted: true }); }
+        else { if (!written) return; this.setState({ submitted: true }); }
       },
       written: written || '—',
       review: data.map((d, i) => ({
