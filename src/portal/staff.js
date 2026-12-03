@@ -32,6 +32,7 @@ const ROUTES = {
   'super/payments': 'Admin-Payments',
   'super/settings': 'Admin-Settings',
   'super/library': 'Admin-Library',
+  'super/add-student': 'Admin-Add-Student',
   notifications: 'Notifications',
   // staff can preview what students see (read-only screens)
   'preview/dashboard': 'Student-Dashboard',

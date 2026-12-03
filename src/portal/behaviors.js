@@ -463,11 +463,35 @@ const screens = {
 
   'Admin-Activity'(root) {
     const body = $('#log-rows', root);
-    db.get().users.slice().reverse().forEach(u => body?.insertAdjacentHTML('afterbegin', `<tr><td>Recently</td><td>${u.role === 'teacher' || u.role === 'support' ? 'Yasmine (Super admin)' : 'SOU Support'}</td><td>Created login for ${esc(u.name)} (${esc(u.role)})</td><td><span class="tag ok">Accounts</span></td></tr>`));
-    (db.get().log || []).forEach(l => body?.insertAdjacentHTML('afterbegin', `<tr><td>${esc(l.at)}</td><td>Yasmine (Super admin)</td><td>${esc(l.text)}</td><td><span class="tag ok">${esc(l.type)}</span></td></tr>`));
+    db.get().users.slice().reverse().forEach(u => body?.insertAdjacentHTML('afterbegin', `<tr data-date="2026-12-03"><td>Recently</td><td>${u.role === 'teacher' || u.role === 'support' ? 'Yasmine (Super admin)' : 'SOU Support'}</td><td>Created login for ${esc(u.name)} (${esc(u.role)})</td><td><span class="tag ok">Accounts</span></td></tr>`));
+    (db.get().log || []).forEach(l => body?.insertAdjacentHTML('afterbegin', `<tr data-date="2026-12-03"><td>${esc(l.at)}</td><td>Yasmine (Super admin)</td><td>${esc(l.text)}</td><td><span class="tag ok">${esc(l.type)}</span></td></tr>`));
+    // pick a day on the calendar; the type filters work within that day
+    const day = $('#log-date', root); let type = 'All';
+    const chips = $$('[role="group"][aria-label="Type"] button', root);
+    const show = () => {
+      const v = day.value; let n = 0;
+      $$('#log-rows tr', root).forEach(tr => { const okDay = !v || tr.dataset.date === v; const okType = type === 'All' || txt($('.tag', tr) || tr).toLowerCase().includes(type.toLowerCase().replace(/s$/, '')); tr.style.display = okDay && okType ? '' : 'none'; if (okDay && okType) n++; });
+      $('#ld-none', root).hidden = n > 0;
+      const dt = v ? new Date(v + 'T12:00') : null;
+      $('#ld-label', root).textContent = dt ? (v === '2026-12-03' ? 'Today · ' : v === '2026-12-02' ? 'Yesterday · ' : '') + dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'All days';
+    };
+    chips.forEach(c => { c.dataset.custom = '1'; c.addEventListener('click', () => { type = txt(c).split('·')[0].trim(); setTimeout(show); }); });
+    const step = (k) => { const dt = new Date((day.value || '2026-12-03') + 'T12:00'); dt.setDate(dt.getDate() + k); const v = dt.toISOString().slice(0, 10); if (v > '2026-12-03') return; day.value = v; show(); };
+    day?.addEventListener('change', show);
+    on($('#ld-prev', root), () => step(-1)); on($('#ld-next', root), () => step(1)); on($('#ld-today', root), () => { day.value = '2026-12-03'; show(); });
+    if (day) show();
     on($('#log-csv', root), () => {
       const rows = $$('tr', root).filter(r => r.style.display !== 'none').map(r => $$('th,td', r).map(c => `"${txt(c).replace(/"/g, '""')}"`).join(','));
-      download('sou-activity-log.csv', rows.join('\n'), 'text/csv'); toast('Activity log exported');
+      download(`sou-activity-log-${day?.value || 'all'}.csv`, rows.join('\n'), 'text/csv'); toast('Activity log exported');
+    });
+  },
+
+  'Support-Chats'(root) {
+    const q = $('#chat-find', root); if (!q) return;
+    q.addEventListener('input', () => {
+      const v = q.value.trim().toLowerCase(); let n = 0;
+      $$('.convb', root).forEach(b => { const hit = !v || txt(b).toLowerCase().includes(v); b.style.display = hit ? '' : 'none'; if (hit) n++; });
+      $('#chat-none', root).hidden = n > 0;
     });
   },
 
@@ -542,30 +566,112 @@ const screens = {
       const first = parse(dateIn.value), last = parse(until.value), once = /once/i.test(selText(rep));
       return { first, last: once ? null : last, once, time: fmtTime(timeIn.value) };
     };
+    // when each teacher is already teaching (weekday 0 = Monday, 24-hour start time)
+    const BUSY = {
+      'Ustadha Hanan': [[0, 16, 'Arabic Beginners group'], [2, 16, 'Arabic Beginners group'], [0, 18, 'Arabic 1-to-1 · Aisha R.'], [2, 18, 'Arabic 1-to-1 · Maryam K.'], [3, 18, 'Arabic 1-to-1 · Sumayyah H.'], [1, 19, 'Bundle · Fatima N.']],
+      'Ustadha Hadjer': [[3, 16, "Qur'an group"], [1, 17, 'Tajweed · Hamza I.'], [2, 17, "Qur'an · Aisha R."]],
+      'Ustadha Hafssa B': [[0, 17, 'Aqeedah · Layla S.'], [0, 19, 'Fiqh crash course'], [3, 19, 'Open day Q&A']],
+      'Ustadha Safia': [[4, 17, 'Qaidah · Ali H.']],
+    };
+    const TEACHES = { 'Ustadha Hanan': ['Arabic'], 'Ustadha Hadjer': ["Qur'an", 'Tajweed', 'Qaidah'], 'Ustadha Hafssa B': ['Islamic Studies', 'Arabic'], 'Ustadha Safia': ['Qaidah', 'Arabic', "Qur'an"] };
+    const dow = (dt) => (dt.getDay() + 6) % 7;
+    const busyAt = (teacher, dt, timeV) => { const h = +(timeV || '19:00').split(':')[0]; return (BUSY[teacher] || []).find(([dd, hh]) => dd === dow(dt) && hh === h) || null; };
+    const freeFor = (subject, dt, timeV, except) => Object.keys(BUSY).filter(t => t !== except && !busyAt(t, dt, timeV) && TEACHES[t].includes(subject));
+    // one note per lesson: free, or busy with a suggestion
+    const note = (el, teacherSel, subject, dt, timeV) => {
+      const t = selText(teacherSel); const clash = dt && busyAt(t, dt, timeV);
+      if (!clash) { el.className = 'av-note ok'; el.textContent = dt ? `${t} is free at that time.` : ''; return true; }
+      const alts = freeFor(subject, dt, timeV, t);
+      el.className = 'av-note busy';
+      el.innerHTML = `<span><b>${esc(t)} is not available</b> · already teaching ${esc(clash[2])} at that time.${alts.length ? ` Free for ${esc(subject)}:` : ' No other teacher of this subject is free then; try another time.'}</span>${alts.map(a => `<button type="button" data-use="${esc(a)}" data-wired="1">Use ${esc(a)}</button>`).join('')}`;
+      $$('[data-use]', el).forEach(b => b.addEventListener('click', () => { teacherSel.value = b.dataset.use; [...teacherSel.options].forEach(o => { if (o.textContent === b.dataset.use) o.selected = true; }); check(); }));
+      return false;
+    };
+    const mainNote = document.createElement('div'); ($('#xrows', root) || sum.parentElement).before(mainNote);
+    const extra = $('#xrows', root);
+    const addRow = () => {
+      const k = $$('.xrow', extra).length + 2;
+      const row = document.createElement('div'); row.className = 'xrow';
+      row.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font:800 14px/1.2 Nunito,sans-serif">Subject ${k}</b><button type="button" class="chip" data-wired="1" data-rm>Remove</button></div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><label class="field">Subject<select data-f="subject">${[...$('#c3', root).options].map(o => `<option>${esc(o.textContent)}</option>`).join('')}</select></label><label class="field">Teacher<select data-f="teacher">${[...$('#c2', root).options].map(o => `<option>${esc(o.textContent)}</option>`).join('')}</select></label></div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><label class="field">First class date<input data-f="date" type="date" min="2026-12-03" value="${dateIn.value}"></label><label class="field">Time<input data-f="time" type="time" step="900" value="18:00"></label></div>
+        <div data-f="note"></div>`;
+      const subj = $('[data-f="subject"]', row); subj.selectedIndex = 1; $('[data-f="teacher"]', row).selectedIndex = 1;
+      $('[data-rm]', row).addEventListener('click', () => { row.remove(); $$('.xrow', extra).forEach((r, i) => { $('b', r).textContent = `Subject ${i + 2}`; }); check(); });
+      $$('select, input', row).forEach(el => { el.addEventListener('change', check); el.addEventListener('input', check); });
+      extra.appendChild(row); check();
+    };
+    on($('#c-more', root), addRow);
     const check = () => {
       const r = read(); untilWrap.style.display = r.once ? 'none' : '';
-      if (!r.first) { sum.textContent = 'Choose the date of the first class.'; return null; }
-      if (r.first < new Date(2026, 10, 24)) { sum.textContent = 'That date has already passed. Choose today or a later date.'; return null; }
-      if (r.last && r.last < r.first) { sum.textContent = 'The last class must be after the first one.'; return null; }
+      sum.parentElement.style.background = '#EEF5EF'; sum.parentElement.style.color = '#1F4D2B';
+      const bad = (msg) => { sum.textContent = msg; sum.parentElement.style.background = '#FBEAE6'; sum.parentElement.style.color = '#8E2F1F'; return null; };
+      if (!r.first) return bad('Choose the date of the first class.');
+      if (r.first < new Date(2026, 11, 3)) return bad('That date has already passed. Choose today or a later date.');
+      if (r.last && r.last < r.first) return bad('The last class must be after the first one.');
+      let free = note(mainNote, $('#c2', root), selText($('#c3', root)), r.first, timeIn.value);
+      const rows = $$('.xrow', extra).map(row => { const v = (f) => $(`[data-f="${f}"]`, row); const dt = parse(v('date').value); const ok = note(v('note'), v('teacher'), selText(v('subject')), dt, v('time').value); if (!dt) ok === false; free = free && ok && !!dt; return { subject: selText(v('subject')), teacher: selText(v('teacher')), first: dt, dateV: v('date').value, time: fmtTime(v('time').value) }; });
       const repeatTxt = r.once ? 'One class only.' : `Then ${selText(rep).toLowerCase()}${r.last ? ` until ${fmtDate(r.last)}` : ', with no end date'}.`;
-      sum.textContent = `First class: ${fmtDate(r.first)} at ${r.time}. ${repeatTxt} No clash for ${selText($('#c2', root))} or ${selText($('#c1', root)).split(' (')[0]}; a Google Meet link is made automatically.`;
-      return r;
+      const more = rows.length ? ` Also ${rows.map(x => `${x.subject} with ${x.teacher}${x.first ? ` from ${x.first.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })} at ${x.time}` : ''}`).join('; ')}.` : '';
+      if (!free) return bad(`Pick a free teacher or another time before adding.${more}`), null;
+      sum.textContent = `First class: ${fmtDate(r.first)} at ${r.time}. ${repeatTxt}${more} A Google Meet link is made automatically.`;
+      return { ...r, rows };
     };
-    [dateIn, timeIn, rep, until, $('#c1', root), $('#c2', root)].forEach(el => el?.addEventListener('input', check));
-    [dateIn, timeIn, rep, until, $('#c1', root), $('#c2', root)].forEach(el => el?.addEventListener('change', check));
+    [dateIn, timeIn, rep, until, $('#c1', root), $('#c2', root), $('#c3', root)].forEach(el => { el?.addEventListener('input', check); el?.addEventListener('change', check); });
     check();
     const go = byText(root, 'Add to calendar')[0];
     on(go, () => {
-      const r = check(); if (!r) { toast(sum.textContent, 'err'); dateIn.focus(); return; }
-      const day = r.first.toLocaleDateString('en-GB', { weekday: 'short' });
-      const c = { student: selText($('#c1', root)), teacher: selText($('#c2', root)), subject: selText($('#c3', root)), when: `${day} ${r.time}`, date: dateIn.value, until: r.last ? until.value : '', len: selText($('#c5', root)), repeat: selText(rep) };
-      const dates = `from ${shortDate(r.first)}${r.last ? ` to ${shortDate(r.last)}` : ''}`;
-      db.update(x => x.classes.push(c));
-      db.notify('student', 'New class added to your calendar', `${c.subject} with ${c.teacher} · ${c.when} · ${r.once ? shortDate(r.first) : c.repeat.toLowerCase() + ' ' + dates} · Google Meet`);
-      db.notify('teacher', 'New class assigned to you', `${c.student.split(' (')[0]} · ${c.when} · ${r.once ? shortDate(r.first) : c.repeat.toLowerCase() + ' ' + dates}`);
-      fill(c);
-      toast(`Class added for ${fmtDate(r.first)} · ${c.teacher} and ${c.student.split(' (')[0]} have been notified`);
+      const r = check(); if (!r) { toast(sum.textContent, 'err'); return; }
+      const student = selText($('#c1', root));
+      const lessons = [{ subject: selText($('#c3', root)), teacher: selText($('#c2', root)), first: r.first, dateV: dateIn.value, time: r.time }, ...r.rows];
+      lessons.forEach(l => {
+        const day = l.first.toLocaleDateString('en-GB', { weekday: 'short' });
+        const c = { student, teacher: l.teacher, subject: l.subject, when: `${day} ${l.time}`, date: l.dateV, until: r.last ? until.value : '', len: selText($('#c5', root)), repeat: selText(rep) };
+        const dates = `from ${shortDate(l.first)}${r.last ? ` to ${shortDate(r.last)}` : ''}`;
+        db.update(x => x.classes.push(c));
+        db.notify('student', 'New class added to your calendar', `${c.subject} with ${c.teacher} · ${c.when} · ${r.once ? shortDate(l.first) : c.repeat.toLowerCase() + ' ' + dates} · Google Meet`);
+        db.notify('teacher', 'New class assigned to you', `${student.split(' (')[0]} · ${c.subject} · ${c.when} · ${r.once ? shortDate(l.first) : c.repeat.toLowerCase() + ' ' + dates}`);
+        fill(c);
+      });
+      toast(`${lessons.length} class${lessons.length === 1 ? '' : 'es'} added for ${student.split(' (')[0]} · teachers and student notified`);
+      extra.innerHTML = ''; check();
     });
+
+    // the week shown: pick any date, or step a week at a time
+    const wk = $('#wk-date', root), heads = $$('.grid .th', root).slice(1);
+    const showWeek = () => {
+      const dt = parse(wk.value) || new Date(2026, 11, 3); const mon = new Date(dt); mon.setDate(dt.getDate() - dow(dt));
+      heads.forEach((h, i) => { const x = new Date(mon); x.setDate(mon.getDate() + i); h.textContent = x.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }); h.style.background = x.toDateString() === dt.toDateString() ? '#F7E7CE' : ''; });
+      const fri = new Date(mon); fri.setDate(mon.getDate() + 4);
+      $('#wk-label', root).textContent = `Week of ${mon.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${fri.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    };
+    const step = (n) => { const dt = parse(wk.value) || new Date(2026, 11, 3); dt.setDate(dt.getDate() + n); wk.value = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; showWeek(); };
+    wk?.addEventListener('change', showWeek);
+    on($('#wk-prev', root), () => step(-7)); on($('#wk-next', root), () => step(7)); on($('#wk-today', root), () => { wk.value = '2026-12-03'; showWeek(); });
+    if (wk) showWeek();
+
+    // events (open days, exams, holidays) for everyone, students or teachers
+    const evList = $('#ev-list', root);
+    const SEED_EV = [{ title: 'Open day Q&A', date: '2026-12-10', time: '7:00 PM', who: 'Everyone', meet: true }, { title: 'End-of-term Arabic exam', date: '2026-12-17', time: '5:00 PM', who: 'Arabic students', meet: true }, { title: 'Winter break begins', date: '2026-12-21', time: 'All day', who: 'Everyone', meet: false }];
+    const drawEv = () => {
+      const evs = [...(db.get().events || []), ...SEED_EV].sort((a, b) => a.date.localeCompare(b.date));
+      evList.innerHTML = evs.map(e => { const dt = parse(e.date); return `<div class="evi"><span class="evd">${dt.toLocaleDateString('en-GB', { month: 'short' })}<b>${dt.getDate()}</b></span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><b style="font-size:15px">${esc(e.title)}</b><span class="small">${dt.toLocaleDateString('en-GB', { weekday: 'long' })} · ${esc(e.time)} · ${esc(e.who)}${e.meet ? ' · Google Meet' : ''}</span></span></div>`; }).join('');
+    };
+    if (evList) {
+      drawEv();
+      $('#ev-form', root).addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = $('#e1', root).value.trim(); const dt = parse($('#e2', root).value);
+        if (!title) { toast('Give the event a title', 'err'); $('#e1', root).focus(); return; }
+        if (!dt) { toast('Choose the date of the event', 'err'); return; }
+        const ev = { title, date: $('#e2', root).value, time: fmtTime($('#e3', root).value), who: selText($('#e4', root)), meet: $('#e5', root).checked };
+        db.update(x => { (x.events = x.events || []).push(ev); });
+        const when = `${dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} · ${ev.time}${ev.meet ? ' · Google Meet' : ''}`;
+        if (ev.who !== 'All teachers') db.notify('student', `New event: ${title}`, when);
+        if (ev.who === 'Everyone' || ev.who === 'All teachers') db.notify('teacher', `New event: ${title}`, when);
+        $('#e1', root).value = ''; drawEv(); toast(`"${title}" added to the calendar · ${ev.who.toLowerCase()} notified`);
+      });
+    }
   },
 
   'Support-Course-Approvals'(root) {
@@ -599,6 +705,28 @@ const screens = {
   },
 
   'Support-Attendance'(root) {
+    // period: this week, the month, or a whole year (how many classes each student attended that year)
+    const P = {
+      'Zainab Khan': { week: [1, 2, 1], month: [4, 8, 4], 2026: [61, 88, 27], 2025: [70, 80, 10] },
+      'Ali Hassan': { week: [2, 2, 0], month: [5, 8, 3], 2026: [72, 88, 16], 2025: [40, 44, 4] },
+      'Omar Bello': { week: [2, 2, 0], month: [6, 8, 2], 2026: [80, 88, 8], 2025: [0, 0, 0] },
+      'Aisha Rahman': { week: [2, 2, 0], month: [7, 8, 1], 2026: [84, 88, 4], 2025: [36, 40, 4] },
+    };
+    const T = { 'Ustadha Hanan': { week: [8, 8, 0], month: [32, 32, 0], 2026: [352, 355, 3], 2025: [300, 304, 4] }, 'Ustadha Hadjer': { week: [9, 9, 0], month: [36, 35, 1], 2026: [390, 384, 6], 2025: [350, 347, 3] }, 'Ustadha Hafssa B': { week: [7, 7, 0], month: [28, 28, 0], 2026: [300, 299, 1], 2025: [120, 120, 0] }, 'Ustadha Safia': { week: [5, 5, 0], month: [20, 19, 1], 2026: [210, 205, 5], 2025: [0, 0, 0] } };
+    const per = $('#per', root);
+    const label = { week: 'this week', month: 'November', 2026: 'in 2026', 2025: 'in 2025' };
+    const paint = () => {
+      const k = per.value;
+      const h = $('#att-h', root); if (h) h.textContent = `Attended · ${label[k]}`;
+      $$('tbody tr', root).forEach(tr => {
+        const name = txt($('b', tr));
+        if (P[name]) { const [a, t, m] = P[name][k]; const pct = t ? Math.round(a / t * 100) : 0; tr.children[2].innerHTML = t ? `<span class="bar"><i style="width:${pct}%"></i></span>${a} / ${t}` : '<span class="small">Not enrolled</span>'; const tg = $('.tag', tr.children[3]); if (tg) { tg.textContent = m; tg.className = 'tag ' + (m >= 3 ? 'warn' : m ? 'mid' : 'ok'); } }
+        if (T[name]) { const [s, t, m] = T[name][k]; tr.children[1].textContent = s; tr.children[2].textContent = t; const tg = $('.tag', tr.children[3]); if (tg) { tg.textContent = m; tg.className = 'tag ' + (m ? 'warn' : 'ok'); } }
+      });
+      const tm = Object.values(T).reduce((n, x) => n + x[k][2], 0);
+      const tmEl = $('#t-missed', root); if (tmEl) tmEl.textContent = tm ? `${tm} class${tm === 1 ? '' : 'es'} missed ${label[k]} · follow up with the teacher` : `No classes missed ${label[k]}`;
+    };
+    per?.addEventListener('change', paint); if (per) paint();
     const d = db.get();
     const names = Object.keys(d.attendance);
     if (names.length) {
@@ -616,12 +744,46 @@ const screens = {
     const list = $('.sent', root)?.parentElement;
     const add = (r, status) => { const el = $('.sent', root).cloneNode(true); el.querySelector('b').textContent = r.title; el.querySelector('.small').textContent = `${r.to} · ${r.sent}`; const t = $('.tag', el); t.textContent = status; t.style.cssText = status === 'Sent' ? 'background:#EEF5EF;color:#2F6B3D' : ''; list.querySelector('h2').after(el); };
     db.get().reports.forEach(r => add(r, 'Sent'));
-    const build = () => {
-      const isReport = txt($('[role="radiogroup"] .on', root)).startsWith('Progress');
-      const to = selText($('#r1', root)); const period = selText($('#r2', root));
-      return { kind: isReport ? 'Progress report' : 'Message', title: isReport ? period : (txt($('#r3', root)).slice(0, 40) || 'Message from SOU'), to: to.replace(/^One student: /, ''), msg: $('#r3', root).value.trim(), sent: nowLabel() };
+    // messages and announcements are written like an email: title, message, images and links
+    const imgs = []; const links = [];
+    const isReport = () => txt($('[role="radiogroup"] .on', root)).startsWith('Progress');
+    const sendBtn = byText(root, 'Send report')[0] || byText(root, 'Send message')[0];
+    const preview = () => {
+      const pv = $('#m-prev', root); if (!pv) return;
+      const title = $('#m-title', root).value.trim() || 'Your title'; const body = $('#r3', root).value.trim() || 'Your message';
+      pv.innerHTML = `<div style="padding:12px 16px;background:#FBF1E2;font-size:13px;color:#5C554D"><b style="color:#2B2B2B">SOU Support</b> &lt;support@studentsoftheummah.com&gt; · to ${esc(selText($('#r1', root)).replace(/^One student: /, ''))}</div><div style="padding:16px;display:flex;flex-direction:column;gap:10px"><b style="font:800 20px/1.2 'Baloo Chettan 2',sans-serif">${esc(title)}</b><div style="font-size:14px;line-height:1.6;white-space:pre-line">${esc(body)}</div>${imgs.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${imgs.map(i => `<img src="${i.url}" alt="${esc(i.name)}" style="max-width:200px;max-height:140px;border-radius:10px;border:1px solid #E4CFAE">`).join('')}</div>` : ''}${links.length ? `<div style="display:flex;flex-direction:column;gap:4px">${links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener" style="font-weight:700">${esc(l.text)} →</a>`).join('')}</div>` : ''}</div>`;
     };
-    on(byText(root, 'Send report'), () => { const r = build(); db.update(x => x.reports.unshift(r)); db.notify('student', r.kind === 'Message' ? 'New message from SOU' : `Your ${r.title} report is ready`, 'Sent by SOU Support'); add(r, 'Sent'); toast(`${r.kind} sent to ${r.to}${$('#r4', root).checked ? ' · PDF emailed' : ''}`); });
+    const drawImgs = () => { $('#m-imgs', root).innerHTML = imgs.map((i, k) => `<span class="mimg"><img src="${i.url}" alt="${esc(i.name)}"><button type="button" data-k="${k}" data-wired="1" aria-label="Remove ${esc(i.name)}">×</button></span>`).join(''); $$('#m-imgs button', root).forEach(b => b.addEventListener('click', () => { imgs.splice(+b.dataset.k, 1); drawImgs(); preview(); })); };
+    const drawLinks = () => { $('#m-links', root).innerHTML = links.map((l, k) => `<span class="mlink"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.text)}</a><button type="button" data-k="${k}" data-wired="1">Remove</button></span>`).join(''); $$('#m-links button', root).forEach(b => b.addEventListener('click', () => { links.splice(+b.dataset.k, 1); drawLinks(); preview(); })); };
+    const mode = () => {
+      const r = isReport();
+      $('#rep-part', root).hidden = !r; $('#m-head', root).hidden = r; $('#m-extra', root).hidden = r;
+      $('#r2', root).closest('label').hidden = !r;
+      const lab = $('label[for="r3"]', root); if (lab?.firstChild) lab.firstChild.textContent = r ? 'Message from SOU (optional)' : 'Message';
+      if (sendBtn) sendBtn.textContent = r ? 'Send report' : 'Send message';
+      preview();
+    };
+    $$('[role="radiogroup"] button', root).forEach(b => { b.dataset.custom = '1'; b.addEventListener('click', () => setTimeout(mode)); });
+    ['#m-title', '#r3', '#r1'].forEach(id => $(id, root)?.addEventListener('input', preview));
+    on($('#m-addimg', root), async () => { const f = await pickFile('image/*'); if (!f) return; if (f.size > 10 * 1024 * 1024) { toast('Images must be under 10 MB', 'err'); return; } imgs.push({ name: f.name, url: URL.createObjectURL(f) }); drawImgs(); preview(); });
+    on($('#m-addlink', root), () => {
+      const text = $('#m-ltext', root).value.trim(); let url = $('#m-lurl', root).value.trim();
+      if (!url) { toast('Add the link address', 'err'); $('#m-lurl', root).focus(); return; }
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      links.push({ text: text || url, url }); $('#m-ltext', root).value = ''; $('#m-lurl', root).value = ''; drawLinks(); preview();
+    });
+    const build = () => {
+      const report = isReport();
+      const to = selText($('#r1', root)); const period = selText($('#r2', root));
+      return { kind: report ? 'Progress report' : 'Message', title: report ? period : ($('#m-title', root).value.trim() || 'Message from SOU'), to: to.replace(/^One student: /, ''), msg: $('#r3', root).value.trim(), images: report ? [] : imgs.map(i => i.name), links: report ? [] : links.slice(), sent: nowLabel() };
+    };
+    if (sendBtn) { sendBtn.dataset.wired = '1'; sendBtn.addEventListener('click', () => {
+      const r = build();
+      if (r.kind === 'Message' && (!$('#m-title', root).value.trim() || !r.msg)) { toast('A message needs a title and some text', 'err'); ($('#m-title', root).value.trim() ? $('#r3', root) : $('#m-title', root)).focus(); return; }
+      db.update(x => x.reports.unshift(r)); db.notify('student', r.kind === 'Message' ? r.title : `Your ${r.title} report is ready`, r.kind === 'Message' ? 'New message from SOU Support' : 'Sent by SOU Support'); add(r, 'Sent');
+      toast(`${r.kind === 'Message' ? `"${r.title}"` : 'Report'} sent to ${r.to}`);
+    }); }
+    mode();
     on(byText(root, 'Schedule for'), () => { const r = build(); add({ ...r, sent: 'scheduled 1 Dec' }, 'Scheduled'); toast('Scheduled for 1 December'); });
   },
 
@@ -704,13 +866,37 @@ const screens = {
     $$('tr', body).forEach(wireRow);
   },
 
+  'Admin-Add-Student'(root) {
+    const rows = $$('.srow', root);
+    const sync = () => rows.forEach(r => { const on = $('input', r).checked; $$('select', r).forEach(s => { s.disabled = !on; }); });
+    rows.forEach(r => $('input', r).addEventListener('change', sync)); sync();
+    $('#as-form', root).addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = $('#as-name', root).value.trim(), email = $('#as-email', root).value.trim();
+      if (!name) { toast('Enter the student\'s full name', 'err'); $('#as-name', root).focus(); return; }
+      if (!/^\S+@\S+\.\S+$/.test(email)) { toast('Enter a valid email', 'err'); $('#as-email', root).focus(); return; }
+      const lessons = rows.filter(r => $('input', r).checked).map(r => { const [lv, t] = $$('select', r); return { subject: $('input', r).value, level: lv.value, teacher: t.value }; });
+      if (!lessons.length) { toast('Tick at least one lesson', 'err'); return; }
+      const paid = !/not paid/i.test(selText($('#as-pay', root)));
+      db.update(x => { x.users.push({ name, email, role: 'Student', package: selText($('#as-pack', root)), lessons, status: paid ? 'Invited' : 'Waiting for payment', by: 'Super admin' }); (x.log = x.log || []).push({ text: `Student added: ${name} (${lessons.map(l => `${l.subject} ${l.level}`).join(', ')})`, type: 'Accounts', at: nowLabel() }); });
+      db.notify('support', 'New student needs class times', `${name} · ${lessons.map(l => `${l.subject} with ${l.teacher}`).join(', ')}`);
+      lessons.forEach(l => db.notify('teacher', `New ${l.level.toLowerCase()} student`, `${name} · ${l.subject}`));
+      const done = $('#as-done', root); done.hidden = false;
+      done.innerHTML = `<b>${esc(name)} has been added.</b><br>${paid ? `An invite was sent to ${esc(email)}.` : 'They wait in Approvals until the payment is confirmed.'} Lessons: ${lessons.map(l => `${esc(l.subject)} (${esc(l.level)}, ${esc(l.teacher)})`).join(', ')}. SOU Support has been asked to set the class times.`;
+      toast(`${name} added`); $('#as-name', root).value = ''; $('#as-email', root).value = '';
+    });
+  },
+
   'Admin-Create-Staff'(root) {
     const send = byText(root, 'Create & send invite')[0];
     send?.addEventListener('click', (e) => {
       const name = $('#sn', root).value.trim(), email = $('#sm', root).value.trim();
       if (!name || !/^\S+@\S+\.\S+$/.test(email)) { e.stopImmediatePropagation(); toast('Enter a full name and a valid work email', 'err'); return; }
       const role = txt($('[role="radio"][aria-checked="true"] b', root)) || 'Teacher';
-      db.update(x => x.users.push({ name, email, role, status: 'Invited', by: 'Super admin' }));
+      const subjects = $$('#sj input:checked', root).map(i => i.value);
+      if ($('#sj', root) && !subjects.length) { e.stopImmediatePropagation(); toast('Choose at least one lesson this teacher will teach', 'err'); return; }
+      db.update(x => x.users.push({ name, email, role, subjects, status: 'Invited', by: 'Super admin' }));
+      if (subjects.length) setTimeout(() => toast(`Invite sent · ${name} will teach ${subjects.join(', ')}`), 50);
     }, true);
   },
 };

@@ -33,6 +33,12 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
 .log{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #F0E4D0;font-size:14px}
 .log:last-child{border-bottom:0}
 .nav-sec{display:block;font:800 10px/1.2 Nunito,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8C8378;padding:14px 14px 4px}
+.na-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.na{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid #F0E4D0;background:#FFFBF5;text-decoration:none;color:#2B2B2B}
+.na:hover{background:#FBF1E2;color:#2B2B2B}
+.na > span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.na-ic{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font:800 15px/1 Nunito,sans-serif;flex:none}
+.tag-na{font:700 11px/1.2 Nunito,sans-serif;padding:3px 8px;border-radius:999px;background:#2B2B2B;color:#FFF7EF;white-space:nowrap}
 </style>
 </helmet>
 <div style="display: flex; flex-wrap: wrap; min-height: 100vh">
@@ -73,7 +79,7 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
         <span style="color: #5C554D">Founder · Super admin · 7 things need your decision</span>
       </div>
       <div style="display: flex; gap: 10px; flex-wrap: wrap">
-        <a class="btn" href="Admin-Create-Staff.dc.html">Create staff login</a>
+        <a class="btn" href="Admin-Add-Student.dc.html">Add a student</a><a class="btn" href="Admin-Create-Staff.dc.html">Create staff login</a>
         <a class="btn p" href="Admin-Approvals.dc.html">Review approvals</a>
       </div>
     </div>
@@ -84,6 +90,19 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
       <div class="stat"><span class="small">Waiting for approval</span><span class="big">7</span><span class="small">5 students · 2 teachers</span></div>
       <div class="stat"><span class="small">Invites not accepted</span><span class="big">3</span><span class="small">1 link expired</span></div>
       <div class="stat"><span class="small">Suspended</span><span class="big">4</span><span class="small">Payment paused</span></div>
+    </div>
+
+    <div class="card" style="display: flex; flex-direction: column; gap: 10px; border: 2px solid #8E2F1F">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px"><h2 class="h2">Who needs attention</h2><span class="small" id="na-count">7 people · newest first</span></div>
+      <div class="na-grid">
+        <a class="na" href="Admin-Payments.dc.html"><span class="na-ic" style="background: #FBEAE6; color: #8E2F1F">£</span><span><b>Ali Hassan</b><span class="small">Payment failed · account paused</span></span><span class="tag-na">Payment</span></a>
+        <a class="na" href="Support-Attendance.dc.html"><span class="na-ic" style="background: #FBEAE6; color: #8E2F1F">!</span><span><b>Zainab Khan</b><span class="small">Missed 4 classes this month</span></span><span class="tag-na">Attendance</span></a>
+        <a class="na" href="Support-Attendance.dc.html"><span class="na-ic" style="background: #F7E7CE; color: #6E583C">T</span><span><b>Ustadha Safia</b><span class="small">Missed today's 5:00 PM Qaidah class</span></span><span class="tag-na">Teacher</span></a>
+        <a class="na" href="Support-Chats.dc.html"><span class="na-ic" style="background: #F7E7CE; color: #6E583C">✉</span><span><b>Yusuf Ali</b><span class="small">Waiting 26 h for Ustadha Hanan to reply</span></span><span class="tag-na">Chat</span></a>
+        <a class="na" href="Support-Help.dc.html"><span class="na-ic" style="background: #F7E7CE; color: #6E583C">?</span><span><b>Aisha Rahman</b><span class="small">Can't join Google Meet · help request open</span></span><span class="tag-na">Help</span></a>
+        <a class="na" href="Support-Students.dc.html"><span class="na-ic" style="background: #F7E7CE; color: #6E583C">%</span><span><b>Ibrahim Musa</b><span class="small">Quiz average 48% · below the 60% pass mark</span></span><span class="tag-na">Low score</span></a>
+        <a class="na" href="Admin-Users.dc.html"><span class="na-ic" style="background: #F7E7CE; color: #6E583C">@</span><span><b>Bilal Ahmed</b><span class="small">Invite link expired · never signed in</span></span><span class="tag-na">Account</span></a>
+      </div>
     </div>
 
     <div style="display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start">
@@ -105,7 +124,8 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
         <div class="card" style="display: flex; flex-direction: column; gap: 10px; background: #2B2B2B; border-color: #2B2B2B; color: #FFF7EF">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><h2 class="h2">Payments this month</h2><a href="Admin-Payments.dc.html" style="color: #D6B98C; font: 800 13px/1.2 Nunito, sans-serif">Open</a></div>
           <span style="font: 800 34px/1 'Baloo Chettan 2', sans-serif">£8,940</span>
-          <span style="font-size: 13px; color: #E9D9BF">136 students on auto-pay · £2,310 due in the next 7 days</span>
+          <span style="font-size: 13px; color: #E9D9BF">136 students on auto-pay</span>
+          <span style="display: inline-flex; align-self: flex-start; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 10px; background: #D6B98C; color: #2B2B2B; font-size: 13px; font-weight: 600"><b style="font: 800 18px/1 'Baloo Chettan 2', sans-serif">£2,310</b> due in the next 7 days</span>
           <a href="Admin-Payments.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: #8E2F1F; color: #fff; text-decoration: none; font: 800 12px/1.2 Nunito, sans-serif">3 failed payments · follow up</a>
         </div>
         <div class="card" style="display: flex; flex-direction: column; gap: 2px">
@@ -117,10 +137,15 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
         </div>
         <div class="card" style="display: flex; flex-direction: column; gap: 10px">
           <h2 class="h2">Students by package</h2>
-          <span style="display: flex; justify-content: space-between; font-size: 14px"><span>Single lesson · £60</span><b>48</b></span>
-          <span style="display: flex; justify-content: space-between; font-size: 14px"><span>Group lessons · £45</span><b>61</b></span>
-          <span style="display: flex; justify-content: space-between; font-size: 14px"><span>Monthly bundle · £90</span><b>27</b></span>
-          <span style="display: flex; justify-content: space-between; font-size: 14px"><span>Crash course · £300</span><b>6</b></span>
+          <table style="width: 100%; border-collapse: collapse; font-size: 14px">
+            <thead><tr><th style="text-align: left; padding: 8px 0; font: 800 11px/1.2 Nunito, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #6E583C; border-bottom: 1px solid #F0E4D0">Package</th><th style="text-align: right; padding: 8px 0; font: 800 11px/1.2 Nunito, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #6E583C; border-bottom: 1px solid #F0E4D0">Price</th><th style="text-align: right; padding: 8px 0; font: 800 11px/1.2 Nunito, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #6E583C; border-bottom: 1px solid #F0E4D0">Students</th></tr></thead>
+            <tbody>
+              <tr><td style="padding: 9px 0; border-bottom: 1px solid #F0E4D0">Single lesson</td><td style="padding: 9px 0; border-bottom: 1px solid #F0E4D0; text-align: right">£60 / month</td><td style="padding: 9px 0; border-bottom: 1px solid #F0E4D0; text-align: right"><b>48</b></td></tr>
+              <tr><td style="padding: 9px 0; border-bottom: 1px solid #F0E4D0">Group lessons</td><td style="padding: 9px 0; border-bottom: 1px solid #F0E4D0; text-align: right">£45 / month</td><td style="padding: 9px 0; border-bottom: 1px solid #F0E4D0; text-align: right"><b>61</b></td></tr>
+              <tr><td style="padding: 9px 0; border-bottom: 1px solid #F0E4D0">Monthly bundle</td><td style="padding: 9px 0; border-bottom: 1px solid #F0E4D0; text-align: right">£90 / month</td><td style="padding: 9px 0; border-bottom: 1px solid #F0E4D0; text-align: right"><b>27</b></td></tr>
+              <tr><td style="padding: 9px 0">Crash course</td><td style="padding: 9px 0; text-align: right">£300 once</td><td style="padding: 9px 0; text-align: right"><b>6</b></td></tr>
+            </tbody>
+          </table>
         </div>
         <div class="card" style="display: flex; flex-direction: column; gap: 4px">
           <h2 class="h2" style="margin-bottom: 6px">Activity log</h2>

@@ -59,7 +59,7 @@ th{font:800 12px/1.2 Nunito,sans-serif;letter-spacing:.06em;text-transform:upper
         <h1 style="margin: 0; font: 800 32px/1.15 'Baloo Chettan 2', sans-serif">Attendance</h1>
         <span style="color: #5C554D">Students are marked by their teacher in each class. Teachers are marked when they start their Google Meet class.</span>
       </div>
-      <div role="group" aria-label="Period" style="display: flex; gap: 8px"><button class="chip" type="button">This week</button><button class="chip on" type="button">November</button><button class="chip" type="button">Export CSV</button></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><label for="per" style="font: 700 14px/1 Nunito, sans-serif">Period</label><select id="per" style="min-height: 44px; padding: 0 12px; border: 1px solid #CDB48D; border-radius: 12px; font: 600 14px/1 Poppins, sans-serif; background: #fff"><option value="week">This week</option><option value="month" selected>November 2026</option><option value="2026">Year 2026</option><option value="2025">Year 2025</option></select><button class="chip" type="button">Export CSV</button></div>
     </div>
 
     <div class="card" style="display: flex; flex-wrap: wrap; gap: 20px">
@@ -73,7 +73,7 @@ th{font:800 12px/1.2 Nunito,sans-serif;letter-spacing:.06em;text-transform:upper
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><h2 class="h2">Students</h2><span class="small">Lowest first</span></div>
       <div style="overflow-x: auto">
         <table style="min-width: 760px">
-          <thead><tr><th>Student</th><th>Teacher · class</th><th>Attended</th><th>Missed</th><th>Last absence</th><th><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Open</span></th></tr></thead>
+          <thead><tr><th>Student</th><th>Teacher · class</th><th id="att-h">Attended · November</th><th>Missed</th><th>Last absence</th><th><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Open</span></th></tr></thead>
           <tbody>
             <tr><td><b>Zainab Khan</b></td><td>Hanan · Arabic group</td><td><span class="bar"><i style="width: 50%"></i></span>4 / 8</td><td><span class="tag warn">4</span></td><td>Yesterday</td><td><a class="view" href="Support-Reports.dc.html">Message</a></td></tr>
             <tr><td><b>Ali Hassan</b></td><td>Safia · Qaidah</td><td><span class="bar"><i style="width: 62%"></i></span>5 / 8</td><td><span class="tag warn">3</span></td><td>20 Nov</td><td><a class="view" href="Support-Reports.dc.html">Message</a></td></tr>
@@ -85,15 +85,15 @@ th{font:800 12px/1.2 Nunito,sans-serif;letter-spacing:.06em;text-transform:upper
     </div>
 
     <div class="card" style="display: flex; flex-direction: column; gap: 12px">
-      <h2 class="h2">Teachers</h2>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><h2 class="h2">Teachers</h2><span class="small" id="t-missed">2 classes missed · follow up with the teacher</span></div>
       <div style="overflow-x: auto">
         <table style="min-width: 760px">
-          <thead><tr><th>Teacher</th><th>Classes scheduled</th><th>Taught</th><th>Late starts</th><th>Attendance taken</th></tr></thead>
+          <thead><tr><th>Teacher</th><th>Classes scheduled</th><th>Taught</th><th>Missed</th><th>Late starts</th><th>Last missed</th><th>Attendance taken</th></tr></thead>
           <tbody>
-            <tr><td><b>Ustadha Hanan</b></td><td>32</td><td>32</td><td><span class="tag ok">0</span></td><td><span class="tag mid">31 / 32 · 1 missing</span></td></tr>
-            <tr><td><b>Ustadha Hadjer</b></td><td>36</td><td>35</td><td><span class="tag mid">2</span></td><td><span class="tag ok">All</span></td></tr>
-            <tr><td><b>Ustadha Hafssa B</b></td><td>28</td><td>28</td><td><span class="tag ok">0</span></td><td><span class="tag ok">All</span></td></tr>
-            <tr><td><b>Ustadha Safia</b></td><td>20</td><td>19</td><td><span class="tag warn">3</span></td><td><span class="tag ok">All</span></td></tr>
+            <tr data-t="Ustadha Hanan"><td><b>Ustadha Hanan</b></td><td>32</td><td>32</td><td><span class="tag ok">0</span></td><td><span class="tag ok">0</span></td><td>–</td><td><span class="tag mid">31 / 32 · 1 missing</span></td></tr>
+            <tr data-t="Ustadha Hadjer"><td><b>Ustadha Hadjer</b></td><td>36</td><td>35</td><td><span class="tag warn">1</span></td><td><span class="tag mid">2</span></td><td>19 Nov</td><td><span class="tag ok">All</span></td></tr>
+            <tr data-t="Ustadha Hafssa B"><td><b>Ustadha Hafssa B</b></td><td>28</td><td>28</td><td><span class="tag ok">0</span></td><td><span class="tag ok">0</span></td><td>–</td><td><span class="tag ok">All</span></td></tr>
+            <tr data-t="Ustadha Safia"><td><b>Ustadha Safia</b></td><td>20</td><td>19</td><td><span class="tag warn">1</span></td><td><span class="tag warn">3</span></td><td>12 Nov</td><td><span class="tag ok">All</span></td></tr>
           </tbody>
         </table>
       </div>

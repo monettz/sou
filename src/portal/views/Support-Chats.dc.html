@@ -87,6 +87,8 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
     </div>
     <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
       <div class="card" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px">
+        <label class="find" for="chat-find" style="min-width: 0; margin-bottom: 6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5C554D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3"/></svg><input id="chat-find" placeholder="Search chats, students or teachers"></label>
+        <span class="small" id="chat-none" hidden style="padding: 8px">No chats match your search.</span>
         <sc-for list="{{ convs }}" as="c" hint-placeholder-count="5">
           <button class="{{ c.cls }}" type="button" onClick="{{ c.open }}"><span class="who">{{ c.init }}</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><b style="font-size: 14px">{{ c.title }}</b><span class="small" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ c.last }}</span></span></button>
         </sc-for>

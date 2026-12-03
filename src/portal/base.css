@@ -217,9 +217,9 @@ html { -webkit-text-size-adjust: 100%; }
   #app .main .card { padding: 18px !important; border-radius: 18px !important; }
 
   /* page header buttons share the row evenly */
-  #app .main > div:not(.card):not(.sou-topbar):not(.tbl) > div:has(> .btn) { display: flex !important; flex-wrap: wrap; gap: 10px !important; width: 100%; }
-  #app .main > div:not(.card):not(.sou-topbar):not(.tbl) > div:has(> .btn) > .btn,
-  #app .main > div:not(.card):not(.sou-topbar):not(.tbl) > .btn { flex: 1 1 0; min-width: max-content; padding: 10px 14px !important; font-size: 14px !important; }
+  #app .main > div:has(h1) > div:has(> .btn) { display: flex !important; flex-wrap: wrap; gap: 10px !important; width: 100%; }
+  #app .main > div:has(h1) > div:has(> .btn) > .btn,
+  #app .main > div:has(h1) > .btn { flex: 1 1 0; min-width: max-content; padding: 10px 14px !important; font-size: 14px !important; }
 
   /* number cards: one tile per number, two per row; an odd last tile takes the full row */
   #app .main .card:has(> .stat) { background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }

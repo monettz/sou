@@ -98,22 +98,23 @@ a{color:#6E583C}a:hover{color:#2B2B2B}
       </div>
       <button class="btn" type="button" id="log-csv">Export CSV</button>
     </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><button class="pick" type="button" id="ld-prev" aria-label="Previous day">‹</button><label for="log-date" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Day</label><input id="log-date" type="date" value="2026-12-03" max="2026-12-03" style="min-height: 40px; padding: 0 12px; border: 1px solid #CDB48D; border-radius: 999px; font: 600 14px/1 Poppins, sans-serif; background: #fff"><button class="pick" type="button" id="ld-next" aria-label="Next day">›</button><button class="pick" type="button" id="ld-today">Today</button><b id="ld-label" style="font: 800 16px/1.2 'Baloo Chettan 2', sans-serif; margin-left: 6px"></b></div>
     <div role="group" aria-label="Type" style="display: flex; flex-wrap: wrap; gap: 8px"><button class="pick on" type="button">All</button><button class="pick" type="button">Sign-ins</button><button class="pick" type="button">Approvals</button><button class="pick" type="button">Payments</button><button class="pick" type="button">Accounts</button><button class="pick" type="button">Courses</button></div>
     <div class="tbl"><table>
-      <thead><tr><th>When</th><th>Who</th><th>What happened</th><th>Type</th></tr></thead>
+      <thead><tr><th>Time</th><th>Who</th><th>What happened</th><th>Type</th></tr></thead>
       <tbody id="log-rows">
-        <tr><td>Today 6:02 PM</td><td>Ustadha Hanan</td><td>Started class Arabic Beginners on Google Meet</td><td><span class="tag mid">Courses</span></td></tr>
-        <tr><td>Today 5:40 PM</td><td>Yasmine (Super admin)</td><td>Approved Fatima Noor · Monthly bundle · invite sent</td><td><span class="tag ok">Approvals</span></td></tr>
-        <tr><td>Today 5:31 PM</td><td>Stripe</td><td>Payment received · Fatima Noor · £150</td><td><span class="tag info">Payments</span></td></tr>
-        <tr><td>Today 4:12 PM</td><td>SOU Support</td><td>Published course Tajweed foundations · lesson 11</td><td><span class="tag mid">Courses</span></td></tr>
-        <tr><td>Today 9:03 AM</td><td>Aisha Rahman</td><td>Signed in to the student portal</td><td><span class="tag">Sign-ins</span></td></tr>
-        <tr><td>Yesterday</td><td>SOU Support</td><td>Created login for Sumayyah Hussain (student)</td><td><span class="tag ok">Accounts</span></td></tr>
-        <tr><td>Yesterday</td><td>Stripe</td><td>Payment failed · Hamza Idris · card expired</td><td><span class="tag bad">Payments</span></td></tr>
-        <tr><td>20 Nov</td><td>Yasmine (Super admin)</td><td>Suspended account Omar B. (at parent's request)</td><td><span class="tag ok">Accounts</span></td></tr>
-        <tr><td>19 Nov</td><td>Ustadha Hanan</td><td>Sent course Arabic for travellers for approval</td><td><span class="tag mid">Courses</span></td></tr>
-        <tr><td>19 Nov</td><td>Ustadha Hadjer</td><td>Signed in to the staff portal (2-step code)</td><td><span class="tag">Sign-ins</span></td></tr>
+        <tr data-date="2026-12-03"><td>6:02 PM</td><td>Ustadha Hanan</td><td>Started class Arabic Beginners on Google Meet</td><td><span class="tag mid">Courses</span></td></tr>
+        <tr data-date="2026-12-03"><td>5:40 PM</td><td>Yasmine (Super admin)</td><td>Approved Fatima Noor · Monthly bundle · invite sent</td><td><span class="tag ok">Approvals</span></td></tr>
+        <tr data-date="2026-12-03"><td>5:31 PM</td><td>Stripe</td><td>Payment received · Fatima Noor · £150</td><td><span class="tag info">Payments</span></td></tr>
+        <tr data-date="2026-12-03"><td>4:12 PM</td><td>SOU Support</td><td>Published course Tajweed foundations · lesson 11</td><td><span class="tag mid">Courses</span></td></tr>
+        <tr data-date="2026-12-03"><td>9:03 AM</td><td>Aisha Rahman</td><td>Signed in to the student portal</td><td><span class="tag">Sign-ins</span></td></tr>
+        <tr data-date="2026-12-02"><td>3:15 PM</td><td>SOU Support</td><td>Created login for Sumayyah Hussain (student)</td><td><span class="tag ok">Accounts</span></td></tr>
+        <tr data-date="2026-12-02"><td>11:40 AM</td><td>Stripe</td><td>Payment failed · Hamza Idris · card expired</td><td><span class="tag bad">Payments</span></td></tr>
+        <tr data-date="2026-11-20"><td>10:05 AM</td><td>Yasmine (Super admin)</td><td>Suspended account Omar B. (at parent's request)</td><td><span class="tag ok">Accounts</span></td></tr>
+        <tr data-date="2026-11-19"><td>4:30 PM</td><td>Ustadha Hanan</td><td>Sent course Arabic for travellers for approval</td><td><span class="tag mid">Courses</span></td></tr>
+        <tr data-date="2026-11-19"><td>8:55 AM</td><td>Ustadha Hadjer</td><td>Signed in to the staff portal (2-step code)</td><td><span class="tag">Sign-ins</span></td></tr>
       </tbody>
-    </table></div>
+    </table><p id="ld-none" hidden style="margin: 0; padding: 18px; text-align: center; color: #5C554D; font-size: 14px">Nothing was logged on this day for this filter.</p></div>
   </main>
 </div>
 </x-dc>

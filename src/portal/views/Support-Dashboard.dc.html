@@ -69,7 +69,8 @@ th{font:800 12px/1.2 Nunito,sans-serif;letter-spacing:.06em;text-transform:upper
     <div class="card" style="display: flex; flex-wrap: wrap; gap: 20px">
       <div class="stat"><span class="small">Active students</span><span class="big">142</span><span class="small">+11 this month</span></div>
       <div class="stat"><span class="small">Courses to approve</span><span class="big">2</span><span class="small">+ 3 library items</span></div>
-      <div class="stat"><span class="small">Attendance today</span><span class="big">94%</span><span class="small">3 students absent</span></div>
+      <div class="stat"><span class="small">Student attendance today</span><span class="big">94%</span><span class="small">3 students absent</span></div>
+      <div class="stat"><span class="small">Teacher attendance today</span><span class="big">96%</span><span class="small">1 class missed · 1 late</span></div>
       <div class="stat"><span class="small">Open help requests</span><span class="big">3</span><span class="small">Oldest 1 day</span></div>
       <div class="stat"><span class="small">Chats waiting &gt; 24h</span><span class="big">6</span><span class="small">Teacher hasn't replied</span></div>
     </div>
@@ -92,7 +93,7 @@ th{font:800 12px/1.2 Nunito,sans-serif;letter-spacing:.06em;text-transform:upper
         <h2 class="h2">Teachers at a glance</h2>
         <div style="overflow-x: auto">
           <table>
-            <thead><tr><th>Teacher</th><th>Students</th><th>Avg progress</th><th>To mark</th><th><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Open</span></th></tr></thead>
+            <thead><tr><th>Teacher</th><th>Students</th><th>Avg engagement</th><th>To mark</th><th><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Open</span></th></tr></thead>
             <tbody>
               <tr><td><b style="white-space: nowrap">Ustadha Hanan</b><br><span class="small">Arabic</span></td><td>18</td><td>64%</td><td><span class="tag mid">5</span></td><td><a class="btn" href="Teacher-Dashboard.dc.html">View</a></td></tr>
               <tr><td><b style="white-space: nowrap">Ustadha Hadjer</b><br><span class="small">Qur'an</span></td><td>24</td><td>71%</td><td><span class="tag warn">12</span></td><td><a class="btn" href="Teacher-Dashboard.dc.html">View</a></td></tr>
@@ -102,6 +103,20 @@ th{font:800 12px/1.2 Nunito,sans-serif;letter-spacing:.06em;text-transform:upper
           </table>
         </div>
         <span class="small">Sample numbers for illustration.</span>
+      </div>
+    </div>
+    <div class="card" style="display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px"><h2 class="h2">Teachers' attendance today</h2><a href="Support-Attendance.dc.html" style="font: 800 14px/1.2 Nunito, sans-serif">Full attendance</a></div>
+      <div style="overflow-x: auto">
+        <table>
+          <thead><tr><th>Teacher</th><th>Classes today</th><th>Started on time</th><th>Late</th><th>Missed</th><th>Students marked</th></tr></thead>
+          <tbody>
+            <tr><td><b style="white-space: nowrap">Ustadha Hanan</b></td><td>3</td><td>3</td><td><span class="tag ok">0</span></td><td><span class="tag ok">0</span></td><td>3 / 3</td></tr>
+            <tr><td><b style="white-space: nowrap">Ustadha Hadjer</b></td><td>4</td><td>3</td><td><span class="tag mid">1 · 7 min</span></td><td><span class="tag ok">0</span></td><td>4 / 4</td></tr>
+            <tr><td><b style="white-space: nowrap">Ustadha Hafssa B</b></td><td>2</td><td>2</td><td><span class="tag ok">0</span></td><td><span class="tag ok">0</span></td><td>1 / 2</td></tr>
+            <tr><td><b style="white-space: nowrap">Ustadha Safia</b></td><td>3</td><td>2</td><td><span class="tag ok">0</span></td><td><span class="tag warn">1 · 5:00 PM Qaidah</span></td><td>2 / 3</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </main>
