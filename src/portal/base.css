@@ -42,8 +42,8 @@ html { -webkit-text-size-adjust: 100%; }
   #app .side > .menu-toggle { order: 1; margin-left: 10px; display: inline-flex; }
   #app .side > .sou-bell.phone { order: 1; margin-left: auto; display: inline-flex !important; }
   #app .sou-topbar { display: none !important; }
-  #app .side > :not(img):not(:first-child):not(.menu-toggle):not(.sou-bell) { order: 2; flex-basis: 100%; }
-  #app .side:not(.open) > :not(img):not(:first-child):not(.menu-toggle):not(.sou-bell) { display: none !important; }
+  #app .side > :not(img):not(:first-child):not(.menu-toggle):not(.sou-bell):not(.sou-theme) { order: 2; flex-basis: 100%; }
+  #app .side:not(.open) > :not(img):not(:first-child):not(.menu-toggle):not(.sou-bell):not(.sou-theme) { display: none !important; }
   #app .side.open > nav { display: flex !important; flex-direction: column !important; gap: 4px !important; padding: 12px 0 6px; max-height: calc(100vh - 140px); overflow-y: auto; }
   #app .side.open > a.nav, #app .side.open > span:not(:first-child) { display: flex !important; margin: 0 !important; }
   #app .side.open > span:not(:first-child) { padding: 10px 2px 0; }
@@ -267,3 +267,43 @@ html { -webkit-text-size-adjust: 100%; }
 /* side menu section labels and counts (staff) */
 #app .side .nav-sec { display: block; font: 800 10px/1.2 Nunito, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #8C8378; padding: 14px 14px 4px; }
 #app .side .nav .badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #D6B98C; color: #2B2B2B; font: 800 12px/22px Nunito, system-ui, sans-serif; text-align: center; box-sizing: border-box; }
+
+/* ======================= dark mode ======================= */
+/* The screens are drawn in the light palette; dark mode turns the whole page around
+   (keeping the brand hues) and turns photos, videos and the logo back to their real colours. */
+html[data-theme="dark"] { filter: invert(1) hue-rotate(180deg); background: #fff; }
+html[data-theme="dark"] img, html[data-theme="dark"] video, html[data-theme="dark"] .sou-curtain, html[data-theme="dark"] #sou-toast { filter: invert(1) hue-rotate(180deg); }
+/* menus that are already dark stay dark */
+html[data-theme="dark"] #app .side.dark-side { filter: invert(1) hue-rotate(180deg); }
+html[data-theme="dark"] #app .side.dark-side img, html[data-theme="dark"] .sou-curtain img { filter: none; }
+html[data-theme="dark"] #app *, html[data-theme="dark"] #app *::before { box-shadow: none !important; }
+html[data-theme="dark"] #app .card, html[data-theme="dark"] #app [class*="card"] { border-color: #CDB48D; }
+
+/* the light / dark button, next to the bell */
+.sou-theme { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; flex: none; box-sizing: border-box; border-radius: 50%; border: 2px solid currentColor; background: transparent; color: inherit; cursor: pointer; padding: 0; transition: background-color .2s, transform .15s; }
+.sou-theme:active { transform: scale(.95); }
+.sou-theme .t-sun { display: none; }
+html[data-theme="dark"] .sou-theme .t-sun { display: inline; }
+html[data-theme="dark"] .sou-theme .t-moon { display: none; }
+#app .sou-topbar { gap: 10px; }
+#app .sou-topbar .sou-theme { background: #fff; border-color: #E4CFAE; }
+@media (hover: hover) { #app .sou-topbar .sou-theme:hover { background: #FBF1E2; border-color: #CDB48D; } }
+.sou-theme.phone { display: none; }
+@media (max-width: 760px) {
+  #app .side > .sou-theme.phone { order: 1; margin-left: 8px; display: inline-flex !important; }
+  #app .side:not(.open) > :not(img):not(:first-child):not(.menu-toggle):not(.sou-bell):not(.sou-theme) { display: none !important; }
+  #app .side > :not(img):not(:first-child):not(.menu-toggle):not(.sou-bell):not(.sou-theme) { order: 2; flex-basis: 100%; }
+  #app .side > .menu-toggle { margin-left: 8px; }
+}
+/* login pages: a small floating switch */
+.sou-theme.float { position: fixed; top: 14px; right: 14px; z-index: 60; background: #FFF7EF; color: #2B2B2B; border-color: #E4CFAE; }
+@media (max-width: 760px) {
+  #app .side > .sou-theme.phone { margin-left: auto; }
+  #app .side > .sou-bell.phone { margin-left: 8px; }
+}
+/* pages that are already dark (staff log in) stay as they are */
+html[data-theme="dark"].base-dark { filter: none; }
+html[data-theme="dark"].base-dark img, html[data-theme="dark"].base-dark .sou-curtain, html[data-theme="dark"].base-dark #sou-toast { filter: none; }
+/* blocks that are already dark (video player, next class card) keep their colours */
+html[data-theme="dark"]:not(.base-dark) #app .keep-dark { filter: invert(1) hue-rotate(180deg); }
+html[data-theme="dark"]:not(.base-dark) #app .keep-dark img { filter: none; }

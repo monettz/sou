@@ -163,6 +163,7 @@ export function startPortal(app) {
     if (demo) (root.querySelector('.main') || document.body).appendChild(demo);
     if (app.after) app.after(name, root, { who, session, go });
     addBell(root);
+    themeFix(root);
     applyBehaviors(name, root, { who, go, linkTo: app.linkTo });
   }
 
@@ -186,10 +187,49 @@ export function startPortal(app) {
     const titles = new Set([...(seedNotes[role] || []), ...d.notifications.filter(n => n.role === 'all' || n.role === role).map(n => n.title)]);
     return [...titles].filter(t => !d.readNotes.includes(t)).length;
   }
+  /* light / dark switch (saved per browser; first visit follows the device) */
+  const THEME_SVG = '<svg class="t-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg><svg class="t-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  const isDark = () => document.documentElement.dataset.theme === 'dark';
+  // dark mode helpers: pages and blocks that are already dark keep their colours,
+  // and the logo on a light menu switches to the light version
+  const darkness = (el) => { const c = getComputedStyle(el).backgroundColor.match(/[\d.]+/g); if (!c || (c[3] !== undefined && +c[3] === 0)) return null; return (+c[0] + +c[1] + +c[2]) / 3; };
+  function themeFix(root) {
+    const page = darkness(document.body);
+    document.documentElement.classList.toggle('base-dark', page !== null && page < 90 && !root.querySelector('.side'));
+    root.querySelectorAll('.keep-dark').forEach(el => el.classList.remove('keep-dark'));
+    root.querySelectorAll('*').forEach(el => {
+      if (el.closest('.side')) return;
+      if (el.closest('.keep-dark') || el.matches('img, svg, path, i, .btn, .chip, .tag, button, .sou-bell-n')) return;
+      const v = darkness(el); if (v !== null && v < 70 && el.offsetWidth > 120) el.classList.add('keep-dark');
+    });
+    root.querySelectorAll('img').forEach(img => {
+      const src = img.getAttribute('src') || '';
+      if (isDark() && /\/assets\/logo\.png$/.test(src) && !img.closest('.dark-side, .keep-dark')) { img.dataset.lightLogo = src; img.setAttribute('src', '/assets/logo-light.png'); }
+      else if (!isDark() && img.dataset.lightLogo) { img.setAttribute('src', img.dataset.lightLogo); delete img.dataset.lightLogo; }
+    });
+  }
+  const themeButton = (cls) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sou-theme ' + cls; b.dataset.wired = '1';
+    b.innerHTML = THEME_SVG;
+    const label = () => { b.setAttribute('aria-label', isDark() ? 'Switch to light mode' : 'Switch to dark mode'); b.title = b.getAttribute('aria-label'); b.setAttribute('aria-pressed', isDark()); };
+    label();
+    b.addEventListener('click', () => {
+      const t = isDark() ? 'light' : 'dark';
+      document.documentElement.dataset.theme = t;
+      try { localStorage.setItem('sou-theme', t); } catch (e) { /* private mode: this visit only */ }
+      themeFix(document.getElementById('app'));
+      document.querySelectorAll('.sou-theme').forEach(x => { x.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'); x.title = x.getAttribute('aria-label'); x.setAttribute('aria-pressed', t === 'dark'); });
+    });
+    return b;
+  };
   function addBell(root) {
     const side = root.querySelector('.side');
     const main = root.querySelector('.main');
-    if (!side || !main) return;
+    if (!side || !main) { root.appendChild(themeButton('float')); return; }
+    // a side menu that is already dark keeps its colours in dark mode
+    const bg = getComputedStyle(side).backgroundColor.match(/\d+/g);
+    if (bg && (+bg[0] + +bg[1] + +bg[2]) / 3 < 90) side.classList.add('dark-side');
     const href = app.linkTo('Notifications');
     side.querySelectorAll('a').forEach(a => { if (a.getAttribute('href') === href) a.remove(); });
     const n = unread();
@@ -203,11 +243,11 @@ export function startPortal(app) {
     // desktop & tablet: a slim bar at the top of the content
     const bar = document.createElement('div');
     bar.className = 'sou-topbar';
-    bar.appendChild(make('top'));
+    bar.append(themeButton('top'), make('top'));
     main.prepend(bar);
     // phones: next to the menu button in the sticky top bar
     const toggle = side.querySelector('.menu-toggle');
-    if (toggle) toggle.before(make('phone'));
+    if (toggle) toggle.before(themeButton('phone'), make('phone'));
   }
 
   function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
